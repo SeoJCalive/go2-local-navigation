@@ -1,5 +1,60 @@
 # G04 좁은 통로 Nav2 사전 등록
 
+## v3 사전 등록 — SIM-ONLY policy·속도 하한·실패 진단
+
+이 절과 아래 사후 정정을 **구현과 실행 전에 독립 commit**한다. v1
+`83bcac8`의 FAIL/FAIL/FAIL과 v2 `f02678a`의 FAIL/FAIL/FAIL은 그대로 유지한다.
+v2 구현 `d461b96`에 아래 세 변경만 적용한다.
+
+- 계측: `028b379`의 concurrent truth CSV tail 부분 행 제거 수정을 사용한다.
+- SIM-ONLY policy: FSM `Velocity_Down.policy_dir`로 `go2_moe_cts_flat_max4.5_71k`를 선택한다. ONNX SHA256은 `b5e346db6031a0f7d2eec70e6cfa6628a56548cf8a9c75aff90cc3e52bb58150`이다. 기존 full FSM·기립·Down 선택·launch·bridge 경로를 유지한다.
+- SIM-ONLY DWB: `FollowPath.min_vel_x`를 v2 `.15`에서 `0.0`으로 되돌린다. 근거는 아래 Path A에서 71k가 `.10~.15` 명령에 실효 이동한 관측이다. 최대 속도·checker·critics·bridge 배율은 바꾸지 않는다.
+
+v2의 42개 목표 좌표·yaw·순서, FREE 배치와 margin, 음성 거부, 안전 정지와
+post-alert 이동·clearance 기준, 모든 수치 문턱과 경계 제외를 그대로 적용한다.
+71k의 약한 yaw 응답은 알려진 위험이다. Path A `.30` 명령의 실제
+`.042423~.056678`, `.40` 명령의 `.111605~.204289 rad/s`를 기록하며 성공을
+보장하지 않는다. `.083333`의 새 Path A 응답은 미측정이다.
+
+계측 전제는 정규 acceptance 경로에서 실행 중인 FSM이 로드한 **실제 policy
+디렉터리의 로그 증거**다. 실행 전 native·colcon build, 관련 tests,
+instrument self-test와 exact-head PR CI가 모두 green이어야 한다.
+
+NavFn/planner 실패가 발생할 때마다 실패 시각의 start-cell cost와 footprint
+cost를 진단 자료로 남긴다. 실제 global costmap·AMCL pose·footprint 형상·
+표본 시각·비용값을 보존한다. 이 추가 진단은 **기록 전용, verdict gate 아님**이다.
+
+증거는 `.omo/evidence/g04-narrow-passage-nav2/v3/`의 새 세션 3개를 순차
+실행해 보존한다. 기존 `live/progress.log`에는 한국어 **`G04/v3 판정`**으로
+시작하는 줄을 쓴다. 재시도·표본 교체·실행 사이 설정 변경은 없다.
+각 세션의 모든 적용 기준 PASS이며 **3/3**일 때만 전체 PASS다.
+instrument failure는 언제나 FAIL이다. PASS일 때만 PR #8을 병합하고
+main CI·merge hash를 확인한다. FAIL이면 병합하지 않고 증거만으로 진단한다.
+
+## 2026-11-28 Path A 선택 규칙의 사후 정정
+
+원래 Path A 사전 규칙은 두 반복의 최대 8초 영명령 XY drift가 상대 정책의
+최대값보다 2배 초과하면 탈락시키는 것이었다. 71k의 최대 `8.009 mm`는
+현재 정책 최대 `3.363 mm`의 `2.381508배`(약 `2.382배`)여서 탈락했다.
+이 원래 규칙과 그 결과는 보존한다.
+
+소유자는 **측정 데이터를 확인한 뒤**, 절대 의미가 없는 mm 규모 값의
+상대 비율로 후보를 탈락시킨 문제를 인정하고 정정을 승인했다. 목표 tolerance가
+약 `.1 m`인 조건에서 8초 8 mm는 무시할 수 있는 크기라는 판단이다.
+이것은 사전 규칙을 지킨 선택으로 소급하지 않는, 데이터 확인 후 승인된 변경이다.
+
+정정 규칙은 **8초 영명령 XY drift ≤20 mm, 낙상 0**이다. 이 조건을 만족하는
+정책 중 Path A 최소 실효 vx가 낮은 정책을 우선한다. 71k는 drift
+`1.754~8.009 mm`, 낙상 0이며 최소 실효 vx `.10 m/s`로 현재의 `.15`보다
+낮아 선택한다. 정규 acceptance 초기화·launch·bridge 경로의 두 반복에서
+71k의 vx `.10` 실제 `.043902~.057974`, `.15` 실제 `.150301~.150655 m/s`였다.
+
+근거는 로컬 Go2 위키
+`records/experiments/go2_local_navigation_g04_path_discrepancy_20261128.md`의
+원문·정정 절과 AGX `.omo/evidence/g04-narrow-passage-nav2/path-discrepancy/summary.json`이다.
+기존 조사에서 단일 요인 원인은 미확정이고 v1/v2 FAIL은 유지한다.
+소유자는 이 상태에서 simulation 전용 v3 기준·구현·새 3회 실행을 승인했다.
+
 2026-11-28 승인된 simulation 전용 G04다. 이 문서만 먼저 commit하고 이후
 구현·계측 검사·native/colcon build·관련 tests·PR CI를 통과한 뒤 실행한다.
 기준과 구현은 실행 뒤 바꾸지 않으며 세션 재시도·표본 대체는 없다.
