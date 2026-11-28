@@ -8,6 +8,7 @@
 #include "unitree_sdk2_bridge.h"
 #include "simulation_step.hpp"
 #include "posture.hpp"
+#include "kinematic.hpp"
 #include "../wall_hug/clearance_2d.h"
 
 #include <boost/program_options.hpp>
@@ -37,10 +38,14 @@ int main(int argc, char **argv)
     ("dds-config", po::value<std::string>()->required())
     ("fifo", po::value<std::string>()->required())
     ("output", po::value<std::string>()->required())
+    ("base-mode", po::value<std::string>()->default_value("rl"))
     ("progress-log", po::value<std::string>());
   po::variables_map args;
   po::store(po::parse_command_line(argc, argv, options), args);
   po::notify(args);
+  const auto base_mode = args["base-mode"].as<std::string>();
+  if (base_mode != "rl" && base_mode != "kinematic")
+    throw std::runtime_error("base-mode must be rl or kinematic (SIM-ONLY)");
   if ((args["domain"].as<int>() <= 0 || args["domain"].as<int>() == 42) || args["interface"].as<std::string>() != "lo")
     return 1;
   std::ifstream config_file(args["dds-config"].as<std::string>());
@@ -98,6 +103,13 @@ int main(int argc, char **argv)
   }
   {
     Go2Bridge bridge(model, data);
+    std::unique_ptr<KinematicBase> kinematic;
+    if (base_mode == "kinematic") {
+      auto joystick = bridge.lowstate->joystick;
+      joystick->lx.smooth = joystick->ly.smooth = joystick->rx.smooth = 1.;
+      joystick->lx.deadzone = joystick->ly.deadzone = joystick->rx.deadzone = 0.;
+      std::cout << "SIM-ONLY / Nav2 layer test base_mode=kinematic configured" << std::endl;
+    }
     auto started = std::chrono::steady_clock::now();
     int epoch = 0;
     long steps = 0;
@@ -110,9 +122,35 @@ int main(int argc, char **argv)
         started = std::chrono::steady_clock::now();
         ++epoch;
         epoch_steps = 0;
+        kinematic.reset();
         std::cout << "SIM_RESET epoch=" << epoch << std::endl;
       }
-      step_epoch(model, data, epoch_steps);
+      if (base_mode == "kinematic" && !kinematic &&
+          posture.completed_at >= 0. && std::filesystem::exists(output / "kinematic.request")) {
+        std::filesystem::remove(output / "kinematic.request");
+        kinematic = std::make_unique<KinematicBase>(model, data);
+        {
+          std::ofstream receipt(output / "base_mode.tmp");
+          receipt << std::setprecision(17)
+                  << "{\"base_mode\":\"kinematic\",\"active\":true,\"sim_time\":"
+                  << data->time << ",\"height\":" << data->qpos[2]
+                  << ",\"label\":\"SIM-ONLY / Nav2 layer test\"}\n";
+        }
+        std::cout << "SIM-ONLY / Nav2 layer test base_mode=kinematic active sim="
+                  << data->time << std::endl;
+        std::filesystem::rename(output / "base_mode.tmp", output / "base_mode.json");
+      }
+      if (kinematic) {
+        const auto joystick = bridge.lowstate->joystick;
+        // Invert the unchanged bridge's int16 axes and policy range encoding.
+        constexpr double quantization = 32768./32767.;
+        const double forward = joystick->ly()*quantization;
+        kinematic->step(model, data, epoch_steps,
+          forward*(forward >= 0. ? 4. : 2.),
+          -joystick->lx()*quantization, -joystick->rx()*quantization*2.);
+      } else {
+        step_epoch(model, data, epoch_steps);
+      }
       bridge.run();
       for (int i = 0; i < data->ncon; ++i) {
         const auto &contact = data->contact[i];

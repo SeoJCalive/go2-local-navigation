@@ -2,6 +2,20 @@
 판정으로 연결한다. 실제 로봇 동작·전체 지도 정확도는 이 절차의 검증 범위 밖이다. -->
 # MuJoCo 수용 시험
 
+## SIM-ONLY / Nav2 layer test: G04-K
+
+기본 locomotion은 기존 `--base-mode rl`이다. 명시적으로
+`--base-mode kinematic`을 주면 FixStand 기립 확인 뒤 관절·높이를 고정하고,
+같은 Twist→bridge→watchdog→FIFO의 vx/vy/wz를 freejoint에 적분한다.
+MuJoCo sensor·contact·clearance·GT 경로를 유지하고 벽 penetration을 latch해
+이동을 정지시킨다. 이 모드는 Go2 locomotion이나 실물 sport mode를 검증하지 않는다.
+
+`docs/G04_K_NAV2_CRITERIA.md`를 구현 전에 동결했다. `--validation-case`의
+vx05/vx10/vx20/vx30, wz05/wz10/wz20/wz40, arc, wall은 각각 새 output과
+fresh 세션을 사용한다. 하나라도 FAIL이면 G04-K를 실행하지 않는다.
+검증과 exact-head CI가 모두 PASS일 때만 `--narrow-passage --base-mode kinematic`
+세 세션을 순차 실행한다. Nav2 YAML·policy는 main과 같다.
+
 ## G03 저장 지도 진입점
 
 저장 지도 시험의 종료와 개별 goal abort는 `safety_stop.py`로 Nav2 cancel-all을

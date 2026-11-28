@@ -31,6 +31,12 @@ target_link_libraries(acceptance_clock_test PRIVATE mujoco)
 set_target_properties(acceptance_clock_test PROPERTIES BUILD_RPATH "${MJ}/lib")
 add_test(NAME acceptance_clock_test COMMAND acceptance_clock_test
   "${CMAKE_CURRENT_SOURCE_DIR}/clock_fixture.xml")
+add_executable(acceptance_kinematic_test kinematic_test.cpp)
+target_include_directories(acceptance_kinematic_test PRIVATE "${MJ}/include")
+target_link_directories(acceptance_kinematic_test PRIVATE "${MJ}/lib")
+target_link_libraries(acceptance_kinematic_test PRIVATE mujoco)
+set_target_properties(acceptance_kinematic_test PROPERTIES BUILD_RPATH "${MJ}/lib")
+add_test(NAME acceptance_kinematic_test COMMAND acceptance_kinematic_test)
 add_executable(acceptance_controller
   rl_discovery.cpp "${RL}/build/CMakeFiles/go2_ctrl.dir/main.cpp.o")
 target_include_directories(acceptance_controller PRIVATE "${SDK_ROOT}/include"
