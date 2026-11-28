@@ -4,6 +4,18 @@
 
 ## G03 저장 지도 진입점
 
+저장 지도 시험의 종료와 개별 goal abort는 `safety_stop.py`로 Nav2 cancel-all을
+요청한 뒤 bridge zero를 50 Hz로 유지한다. 독립 GT의 선속도 `<.03 m/s`와
+각속도 `<.10 rad/s`를 연속 1 sim s 확인한 뒤 teardown 또는 다음 goal을
+시작한다. 전체 physics 구간의 이동 `.10 m`·clearance 감소 `.05 m` 상한과
+정지 발행자의 실제 GID도 판정한다. 이는 simulation 계측이며 실물 정지 보장이 아니다.
+
+`truth_tail()`은 concurrent CSV의 양쪽 부분 행을 제외한다. `/plan` 원문은
+`planned_paths.jsonl`, 생성 stamp의 goal 구간과 endpoint를 대조한 결과는
+`attributed_paths.jsonl`에 보존한다. 새 goal 이후 늦게 수신한 이전 goal의
+path는 이전 goal에 귀속한다. 시간 구간·endpoint 불일치는 instrument FAIL이다.
+Nav2와 policy 설정은 이 계측 변경으로 바뀌지 않는다.
+
 `--saved-map`은 mapping과 reset을 생략하고 G03에 사전 등록한 H3 변환과 세
 world goal을 사용한다. 같은 headless physics·RL·공개 localization launch와
 Nav2 설정·FIFO bridge를 사용한다. 실행 전
