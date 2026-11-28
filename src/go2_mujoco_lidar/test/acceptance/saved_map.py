@@ -9,6 +9,7 @@ import bisect
 from collections import Counter
 import csv
 import math
+import os
 
 
 COMMAND_TOPICS = ("/go2_nav2/shadow_cmd_vel", "/cmd_vel")
@@ -56,7 +57,37 @@ def load_csv(path):
         return list(csv.DictReader(file))
 
 
-def command_ownership(log, samples, start_ns, end_ns):
+def truth_tail(path, size=4096):
+    """Read numeric GT rows while native appends; discard both cut boundaries.
+
+    A nonzero seek can begin inside a field even when its comma count is valid.
+    Only newline-terminated, complete numeric rows may reach driving or stopping.
+    """
+    with path.open("rb") as file:
+        header = file.readline().decode().strip().split(",")
+        file.seek(0, os.SEEK_END)
+        offset = max(0, file.tell()-size)
+        file.seek(offset)
+        if offset:
+            file.readline()
+        tail = file.read().decode()
+    rows = []
+    for line in tail.splitlines(keepends=True):
+        if not line.endswith("\n"):
+            continue
+        fields = line.strip().split(",")
+        if len(fields) != len(header) or fields == header:
+            continue
+        try:
+            row = dict(zip(header, map(float, fields)))
+        except ValueError:
+            continue
+        if all(math.isfinite(value) for value in row.values()):
+            rows.append(row)
+    return rows
+
+
+def command_ownership(log, samples, start_ns, end_ns, safety_stop=None):
     """Resolve each native RMW handle, then compare half-open 250 ms windows.
 
     Graph endpoint counts remain evidence, not a single-endpoint requirement.
@@ -96,10 +127,22 @@ def command_ownership(log, samples, start_ns, end_ns):
         intervals.extend({"topic": topic, "goal_id": uuid,
                           "start_ns": received, "end_ns": None}
                          for uuid, received in active.items())
+    stops = [safety_stop] if isinstance(safety_stop, dict) else safety_stop or []
+    safety_endpoints = {
+        (COMMAND_TOPICS[0], e["gid"]): e["node"]
+        for stop in stops for e in stop.get("zero_endpoints", [])}
     latest, overlaps = {}, []
     for row in sorted(messages, key=lambda r: r["received_steady_ns"]):
         row["publisher_gid"] = gids.get(row["rmw_gid"])
         row["node"] = endpoints.get((row["topic"], row["publisher_gid"]))
+        row["safety_zero"] = any(
+            row["received_steady_ns"] >= stop["request_steady_ns"]
+            and any(e["gid"] == row["publisher_gid"] and e["node"] == row["node"]
+                    for e in stop.get("zero_endpoints", []))
+            and row["topic"] == COMMAND_TOPICS[0]
+            and row["node"] is not None
+            and all(row[k] == 0 for k in ("vx", "wz", "vy", "vz", "wx", "wy"))
+            for stop in stops)
         row["active_actions"] = sorted({
             interval["topic"] for interval in intervals
             if interval["start_ns"] <= row["received_steady_ns"] and (
@@ -119,8 +162,9 @@ def command_ownership(log, samples, start_ns, end_ns):
                     overlaps.append({"earlier": previous, "later": row})
             latest[row["publisher_gid"]] = row
     external = [{"topic": topic, "gid": gid, "node": node}
-                for (topic, gid), node in endpoints.items() if node not in COMMAND_NODES]
-    unknown = sum(row["node"] not in COMMAND_NODES for row in messages)
+                for (topic, gid), node in endpoints.items()
+                if node not in COMMAND_NODES and safety_endpoints.get((topic, gid)) != node]
+    unknown = sum(row["node"] not in COMMAND_NODES and not row["safety_zero"] for row in messages)
     return {"method": "rclcpp/RMW publisher_gid + Cyclone GID_MAP",
             "window_wall_sec": .25, "messages": messages, "overlaps": overlaps,
             "external_endpoints": external, "unidentified_or_external_messages": unknown,
@@ -141,3 +185,25 @@ def command_ownership(log, samples, start_ns, end_ns):
             },
             "passed": bool(samples) and bool(messages) and not external and not unknown
                       and not overlaps}
+
+
+def attribute_path(path, windows):
+    """Attribute by generation stamp within a goal window, never callback timing.
+
+    /plan has no action UUID. Unique non-overlapping generation windows identify
+    the goal; the NavFn tolerance square bounds its endpoint. Unknown/zero stamps
+    and mismatched endpoints remain instrument failures, not discarded evidence.
+    Delayed previous-goal paths keep the previous ID even after the next starts.
+    """
+    stamp = path["stamp"][0]*10**9 + path["stamp"][1]
+    matches = [w for w in windows if w["start_sim_ns"] <= stamp
+               < w.get("end_sim_ns", math.inf)] if stamp > 0 else []
+    owner = matches[0] if len(matches) == 1 else None
+    valid = owner is not None
+    if owner and path["poses"]:
+        end = path["poses"][-1]
+        valid = valid and path["frame"] == "map" and all(
+            abs(end[i]-owner["map_goal"][i]) <= .100001 for i in (0, 1))
+    return {**path, "goal_id": owner["id"] if owner else None,
+            "kind": owner["kind"] if owner else None,
+            "attribution_valid": bool(valid)}
