@@ -74,6 +74,52 @@ POSITIVE_PASSAGES = list(THROATS)[:16]
 RECOVERY_TOPICS = {f"/{name}/_action/status" for name in ("spin", "backup", "wait")}
 
 
+def loaded_down_policy(log):
+    """Read the controller's actual FSM initialization, not a config assertion."""
+    section = log.split("Initializing State_Velocity_Down ...", 1)[1]
+    section = section.split("Initializing State_", 1)[0]
+    return section.split("Policy directory: ", 1)[1].splitlines()[0].strip()
+
+
+def planner_costs(grid, start, footprint):
+    """Diagnostic OccupancyGrid costs (0..100, -1 unknown), never verdict gates.
+
+    Like Nav2 FootprintCollisionChecker, inspect rasterized polygon edges.
+    Preserve the grid/vertices separately so the observed cost is reproducible.
+    """
+    res, (ox, oy), width = grid["resolution"], grid["origin"], grid["width"]
+
+    def cell(point):
+        return math.floor((point[0]-ox)/res), math.floor((point[1]-oy)/res)
+
+    def cost(point):
+        i, j = point
+        return grid["data"][j*width+i] if 0 <= i < width and 0 <= j < grid["height"] else None
+
+    values = []
+    vertices = [cell(p) for p in footprint]
+    for (x, y), (x1, y1) in zip(vertices, vertices[1:]+vertices[:1]):
+        dx, dy = abs(x1-x), -abs(y1-y)
+        sx, sy = 1 if x < x1 else -1, 1 if y < y1 else -1
+        error = dx+dy
+        while True:
+            values.append(cost((x, y)))
+            if (x, y) == (x1, y1):
+                break
+            twice = 2*error
+            if twice >= dy:
+                error += dy
+                x += sx
+            if twice <= dx:
+                error += dx
+                y += sy
+    return {"start_cell": list(cell(start)), "start_cell_cost": cost(cell(start)),
+            "footprint_cost": (None if not values or None in values else
+                               -1 if -1 in values else max(values)),
+            "footprint_edge_samples": len(values),
+            "cost_units": "OccupancyGrid 0..100; -1 unknown; null outside/missing"}
+
+
 def goal_placement(grid):
     """Check actual frozen FREE cells and conservative distance to inscribed squares.
 

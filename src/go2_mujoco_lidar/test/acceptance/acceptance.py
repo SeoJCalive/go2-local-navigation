@@ -7,6 +7,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -22,7 +23,7 @@ from rclpy.action import ActionClient
 from rclpy.parameter import Parameter
 from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
-from geometry_msgs.msg import PoseWithCovarianceStamped, Twist
+from geometry_msgs.msg import PolygonStamped, PoseWithCovarianceStamped, Twist
 from go2_inputs.simulation_epoch import watch_simulation_epoch
 from lifecycle_msgs.msg import State
 from nav2_msgs.action import NavigateToPose
@@ -36,7 +37,8 @@ from ament_index_python.packages import get_package_prefix
 from saved_map import (COMMAND_TOPICS, GOALS, WORLD_MAP, amcl_errors,
                        command_ownership, load_csv, map_pose, physics_summary, truth_tail)
 from narrow_passage import (GOAL_SPECS, SafetyReader, negative_outcome,
-                            goal_placement, passage_coverage, recoveries, verdict_physics)
+                            goal_placement, loaded_down_policy, planner_costs,
+                            passage_coverage, recoveries, verdict_physics)
 from safety_stop import SafetyStop, post_stop_summary
 
 PROJECT = Path(__file__).resolve().parents[4]
@@ -106,14 +108,14 @@ def main():
     def progress(message):
         if args.saved_map:
             with progress_path.open("a") as file:
-                file.write(("G04/v2 " if args.narrow_passage else "G03/") + message + "\n")
+                file.write(("G04/v3 판정 " if args.narrow_passage else "G03/") + message + "\n")
 
     if args.saved_map:
         progress_path.parent.mkdir(parents=True, exist_ok=True)
         result["saved_map"] = str(args.saved_map.resolve())
         result["world_map_transform"] = WORLD_MAP
         result["mode"] = "saved-map-headless"
-        result["criteria_version"] = "G04-v2" if args.narrow_passage else 3
+        result["criteria_version"] = "G04-v3" if args.narrow_passage else 3
         result["run_index"] = args.run_index
         progress(f"run {args.run_index}/3 시작" if args.narrow_passage else
                  "시작 v3 headless 저장 지도 Nav2 단일 실행")
@@ -140,6 +142,8 @@ def main():
     samples = {"cloud": [], "odom": [], "amcl": [], "maps": []}
     commands = []
     costmaps = {}
+    footprints = []
+    planner_log_offset = 0
     planned_paths = (output / "planned_paths.jsonl").open("w")
     amcl_poses = []
     owner_samples = []
@@ -180,6 +184,8 @@ def main():
             [node.get_clock().now().nanoseconds, m.linear.x, m.angular.z,
              m.linear.y, m.linear.z, m.angular.x, m.angular.y]), 100),
         node.create_subscription(PlannedPath, "/plan", record_path, 20),
+        node.create_subscription(PolygonStamped, "/global_costmap/published_footprint",
+                                 lambda m: footprints.append(m), 10),
     ]
     for name in ("global_costmap", "local_costmap"):
         subscriptions.append(node.create_subscription(
@@ -190,6 +196,58 @@ def main():
     def checkpoint():
         (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
 
+    def planner_diagnostics():
+        nonlocal planner_log_offset
+        path = output / "localization.log"
+        if not args.narrow_passage or not path.exists():
+            return
+        with path.open() as stream:
+            stream.seek(planner_log_offset)
+            lines = []
+            while True:
+                position = stream.tell()
+                line = stream.readline()
+                if not line.endswith("\n"):
+                    stream.seek(position)
+                    break
+                lines.append(line)
+            planner_log_offset = stream.tell()
+        for line in lines:
+            if "[planner_server]" not in line or not any(
+                    word in line.lower() for word in ("failed", "exception", "could not")):
+                continue
+            rows = result.setdefault("planner_failures", [])
+            diagnostic = {"goal_id": current_spec.get("id"), "log": line.strip(),
+                          "received_steady_ns": time.monotonic_ns(),
+                          "record_only": True}
+            grid = costmaps.get("global_costmap")
+            if grid is not None and footprints and buffer.can_transform(
+                    "map", "base", rclpy.time.Time()):
+                transform = buffer.lookup_transform("map", "base", rclpy.time.Time())
+                footprint = footprints[-1]
+                frozen = {"width": grid.info.width, "height": grid.info.height,
+                          "resolution": grid.info.resolution,
+                          "origin": [grid.info.origin.position.x, grid.info.origin.position.y],
+                          "data": list(grid.data)}
+                snapshot_name = f"planner-failure-{len(rows)+1}-global.json"
+                (output / snapshot_name).write_text(json.dumps(frozen)+"\n")
+                start = [transform.transform.translation.x, transform.transform.translation.y]
+                vertices = [[p.x, p.y] for p in footprint.polygon.points]
+                diagnostic.update(planner_costs(frozen, start, vertices))
+                diagnostic.update({
+                    "costmap": snapshot_name, "start_map_xy": start,
+                    "start_tf_stamp": [transform.header.stamp.sec, transform.header.stamp.nanosec],
+                    "costmap_stamp": [grid.header.stamp.sec, grid.header.stamp.nanosec],
+                    "footprint_stamp": [footprint.header.stamp.sec, footprint.header.stamp.nanosec],
+                    "footprint_frame": footprint.header.frame_id, "footprint": vertices,
+                    "sampling": "latest received costmap/footprint and map-base TF at log observation"})
+            else:
+                diagnostic["missing"] = "costmap, published footprint or map-base TF unavailable"
+            rows.append(diagnostic)
+            with (output / "planner_failures.jsonl").open("a") as stream:
+                stream.write(json.dumps(diagnostic)+"\n")
+            progress("계획 실패 진단 " + json.dumps(diagnostic, ensure_ascii=False))
+
     def pump():
         # Drain ready callbacks for a bounded executor quantum before the next
         # /proc audit. One callback per full process scan starves the TF reader.
@@ -198,6 +256,7 @@ def main():
         while time.monotonic() < end:
             rclpy.spin_once(node, timeout_sec=0)
         observe_owners()
+        planner_diagnostics()
 
     def observe_owners():
         nonlocal last_owner_sample
@@ -243,6 +302,7 @@ def main():
                     raise RuntimeError(f"owned process {p.pid} exited {p.returncode}")
             rclpy.spin_once(node, timeout_sec=0.05)
             observe_owners()
+            planner_diagnostics()
             safety_check()
             if predicate():
                 return
@@ -323,6 +383,18 @@ def main():
         event(1, 11, 0)
         event(2, 7, 0)
         until(lambda: "to Velocity_Down" in text("controller"), 10, [sim, ctrl])
+        if args.narrow_passage:
+            loaded = Path(loaded_down_policy(text("controller"))).resolve()
+            expected = (SIM_DEPS / "acceptance-build/rlroot/logs/go2/"
+                        "go2_moe_cts_flat_max4.5_71k").resolve()
+            result["loaded_policy"] = {
+                "state": "Velocity_Down", "path": str(loaded),
+                "sha256": hashlib.sha256((loaded / "exported/policy.onnx").read_bytes()).hexdigest(),
+                "controller_log": "controller.log"}
+            if loaded != expected or result["loaded_policy"]["sha256"] != (
+                    "b5e346db6031a0f7d2eec70e6cfa6628a56548cf8a9c75aff90cc3e52bb58150"):
+                raise RuntimeError("SIM-ONLY G04 v3 running FSM did not load selected 71k policy")
+            progress("실제 FSM policy 로드 " + str(loaded))
         result["walking_mode"] = True
         print("WALKING_MODE_READY", flush=True)
         if args.saved_map:
@@ -413,13 +485,13 @@ def main():
                     ("GridBased.tolerance", .1)))
             result["parameters_match"] = result["parameters_match"] and all(
                 dumps["/controller_server"].get(key) == value for key, value in (
-                    ("FollowPath.min_vel_x", .15),
+                    ("FollowPath.min_vel_x", 0.0),
                     ("progress_checker.required_movement_radius", .05),
                     ("progress_checker.required_movement_angle", .20),
                     ("progress_checker.movement_time_allowance", 10.)))
             if not result["parameters_match"]:
                 raise RuntimeError("G04 actual parameter/model mismatch")
-            until(lambda: "global_costmap" in costmaps, 10)
+            until(lambda: "global_costmap" in costmaps and footprints, 10)
             grid = costmaps["global_costmap"]
             frozen = {"width": grid.info.width, "height": grid.info.height,
                       "resolution": grid.info.resolution,

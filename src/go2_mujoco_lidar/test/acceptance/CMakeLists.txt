@@ -48,5 +48,13 @@ set_target_properties(acceptance_controller PROPERTIES OUTPUT_NAME go2_ctrl
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/rlroot")
 file(CREATE_LINK "${RL_ROOT}/logs" "${CMAKE_BINARY_DIR}/rlroot/logs" SYMBOLIC)
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/rlroot/deploy/robots/go2")
-file(CREATE_LINK "${RL}/config"
+option(G04_SIM_POLICY "SIM-ONLY G04 v3 full FSM with Path A selected 71k policy" OFF)
+set(RL_CONFIG "${RL}/config")
+if(G04_SIM_POLICY)
+  set(RL_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/config")
+endif()
+if(IS_SYMLINK "${CMAKE_BINARY_DIR}/rlroot/deploy/robots/go2/config")
+  file(REMOVE "${CMAKE_BINARY_DIR}/rlroot/deploy/robots/go2/config")
+endif()
+file(CREATE_LINK "${RL_CONFIG}"
   "${CMAKE_BINARY_DIR}/rlroot/deploy/robots/go2/config" SYMBOLIC)

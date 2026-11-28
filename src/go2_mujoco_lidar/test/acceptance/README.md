@@ -4,6 +4,21 @@
 
 ## G04 좁은 통로 진입점
 
+v3는 [사전 기준의 v3](../../../../docs/G04_NARROW_PASSAGE_NAV2_CRITERIA.md)를
+따른다. SIM-ONLY `-DG04_SIM_POLICY=ON`으로 native acceptance를 configure하면
+공유 RL config 대신 이 디렉터리의 `config/config.yaml`을 연결한다. full FSM과
+damping은 유지하고 `Velocity_Down.policy_dir`만 Path A의 71k로 바꾼다.
+기존 shared config와 weights는 수정하지 않는다. 기본 옵션 OFF는 원래 RL
+config를 연결한다. v3에서 DWB `min_vel_x=0.0`이며 목표·정지·문턱은 v2와 같다.
+실행 중 Down 초기화의 실제 `Policy directory:`와 선택 ONNX SHA를 확인해
+`loaded_policy`로 남기고 불일치는 instrument FAIL이다.
+
+planner 실패 로그마다 `planner_failures.jsonl`과 global costmap snapshot에
+최신 map-base TF 시작 cell·published footprint 경계 cost를 보존한다.
+cost 단위는 OccupancyGrid `0..100`, unknown `-1`이며 native cost `0..255`와
+구별한다. 로그 관측 시점의 표본 stamp를 함께 남기며 이 진단은 gate가 아니다.
+v3 output은 별도 `v3/`, progress는 한국어 `G04/v3 판정` 접두사를 사용한다.
+
 v2는 [사전 기준의 v2](../../../../docs/G04_NARROW_PASSAGE_NAV2_CRITERIA.md)를
 따른다. 저속 실측으로 DWB 전진 하한 `.15`를 선택했고, 양성/경계 목표는
 실제 global costmap의 FREE·inscribed 영역 여유 `.20 m`를 검사한다.

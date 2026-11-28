@@ -5,10 +5,49 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent / "acceptance"))
 from narrow_passage import (GOAL_SPECS, THROATS, SafetyReader, crossings, entered,
-                            goal_placement, negative_outcome, passage_coverage, recoveries, verdict_physics)
+                            goal_placement, loaded_down_policy, planner_costs,
+                            negative_outcome, passage_coverage, recoveries, verdict_physics)
 from saved_map import map_pose
 from safety_stop import stationary, post_stop_summary
 from saved_map import truth_tail
+
+
+def test_loaded_policy_belongs_to_down_initialization():
+    log = ("Initializing State_Velocity_Up ...\nPolicy directory: /up\n"
+           "Initializing State_Velocity_Down ...\nPolicy directory: /selected71k\n"
+           "Initializing State_Velocity_Left ...\nPolicy directory: /left\n"
+           "FSM: Change state from FixStand to Velocity_Down\n")
+    assert loaded_down_policy(log) == "/selected71k"
+
+
+def test_planner_diagnostic_keeps_start_and_footprint_cost_separate():
+    grid = {"width": 5, "height": 5, "origin": [0, 0], "resolution": 1.,
+            "data": [0]*25}
+    footprint = [[1.1, 1.1], [3.1, 1.1], [3.1, 3.1], [1.1, 3.1]]
+    grid["data"][2*5+2] = 99
+    row = planner_costs(grid, [2.1, 2.1], footprint)
+    assert row["start_cell"] == [2, 2] and row["start_cell_cost"] == 99
+    assert row["footprint_cost"] == 0  # edges only, like FootprintCollisionChecker
+    grid["data"][1*5+2] = 100
+    assert planner_costs(grid, [2.1, 2.1], footprint)["footprint_cost"] == 100
+    grid["data"][1*5+2] = -1
+    assert planner_costs(grid, [2.1, 2.1], footprint)["footprint_cost"] == -1
+    assert planner_costs(grid, [-1, 0], footprint)["start_cell_cost"] is None
+    assert planner_costs(grid, [0, 0], [[-1, 0], [1, 1]])["footprint_cost"] is None
+
+
+def test_sim_only_full_fsm_selects_71k_without_changing_damping():
+    import yaml
+    config = yaml.safe_load(
+        (Path(__file__).parent / "acceptance/config/config.yaml").read_text())["FSM"]
+    assert len(config["_"]) == 7
+    down = config["Velocity_Down"]
+    assert down["policy_dir"] == "../../../logs/go2/go2_moe_cts_flat_max4.5_71k"
+    assert down["velocity_command_damping"] == {
+        "enabled": True, "vx": {"speed_points": [0., 1., 2., 4.],
+                              "time_constants": [0., 0., .4, .6],
+                              "max_acceleration": 4., "max_deceleration": 3.}}
+    assert config["FixStand"]["transitions"]["Velocity_Down"] == "start + down"
 
 
 def test_truth_tail_cut_first_and_incomplete_last_row(tmp_path):
