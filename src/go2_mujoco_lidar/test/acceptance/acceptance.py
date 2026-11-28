@@ -33,7 +33,8 @@ from tf2_ros import Buffer, TransformListener
 from owned_processes import OwnedProcesses, existing_stack, snapshot
 from ament_index_python.packages import get_package_prefix
 from saved_map import (COMMAND_TOPICS, GOALS, WORLD_MAP, amcl_errors,
-                       command_ownership, load_csv, map_pose, physics_summary)
+                       command_ownership, load_csv, map_pose, physics_summary, truth_tail, attribute_path)
+from safety_stop import SafetyStop, post_stop_summary
 
 PROJECT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parent
@@ -118,6 +119,7 @@ def main():
     signal.signal(signal.SIGINT, interrupted)
     node = rclpy.create_node("go2_sim_acceptance", parameter_overrides=[
         Parameter("use_sim_time", value=True)])
+    stopper = SafetyStop(node) if args.saved_map else None
     buffer = Buffer()
     # Humble's Python Buffer does not attach a clock jump callback itself.
     node._epoch_reset = watch_simulation_epoch(node, buffer.clear)
@@ -131,9 +133,13 @@ def main():
     observe_navigation = False
     last_owner_sample = 0.
 
+    goal_windows = []
+
     def record_path(message):
         planned_paths.write(json.dumps({
             "stamp": [message.header.stamp.sec, message.header.stamp.nanosec],
+            "received_steady_ns": time.monotonic_ns(),
+            "received_sim_ns": node.get_clock().now().nanoseconds,
             "frame": message.header.frame_id,
             "poses": [[p.pose.position.x, p.pose.position.y, yaw(p.pose.orientation)]
                       for p in message.poses]}) + "\n")
@@ -226,10 +232,19 @@ def main():
     def text(name):
         return (output / f"{name}.log").read_text()
 
-    def truth():
-        rows = list(csv.DictReader((output / "truth.csv").read_text().splitlines()))
-        row = rows[-1]
-        return {key: float(value) for key, value in row.items()}
+    def truth(recent=False):
+        rows = truth_tail(output / "truth.csv")
+        return rows if recent else rows[-1]
+
+    def halt():
+        if stopper.publisher is None:
+            receipt = stopper.run(lambda: truth(True), pump)
+            result.setdefault("safety_stops", []).append(receipt)
+        else:
+            receipt = stopper.result
+        if not receipt["stationary_verified"]:
+            raise RuntimeError("GT did not become stationary before teardown/resume")
+        return receipt
 
     def edge_owner(logfile, expected):
         identities, guids = set(), {}
@@ -348,6 +363,11 @@ def main():
             goal.pose.pose.orientation.w = math.cos(angle/2)
             started = time.monotonic()
             start_sim_time = truth()["sim_time"]
+            window = {"id": str(index), "kind": "positive", "map_goal": [gx, gy],
+                      "start_sim_ns": node.get_clock().now().nanoseconds}
+            if goal_windows:
+                goal_windows[-1]["end_sim_ns"] = window["start_sim_ns"]
+            goal_windows.append(window)
             future = action.send_goal_async(goal)
             until(future.done, 10, [sim, ctrl, bridge, localization])
             handle = future.result()
@@ -360,6 +380,7 @@ def main():
                 except TimeoutError:
                     cancellation = handle.cancel_goal_async()
                     until(cancellation.done, 10)
+                    until(response.done, 10, [sim, ctrl, bridge, localization])
                     row["status"] = "timeout"
             else:
                 row["status"] = "rejected"
@@ -387,6 +408,10 @@ def main():
             print("GOAL_RESULT "+json.dumps(row), flush=True)
             progress(f"목표 {index} {'도달' if row['status'] == 4 else '실패'} "
                      f"시간={row['wall_sec']:.3f}s 오차={row['position_error_m']:.6f}m")
+            if stopper is not None and row["status"] != 4:
+                receipt = halt()
+                receipt["resume_sim_time"] = truth()["sim_time"]
+                stopper.release()
         result["navigation_end_ns"] = node.get_clock().now().nanoseconds
         if not args.saved_map:
             before = {key:len(samples[key]) for key in ("cloud","odom")}
@@ -417,8 +442,14 @@ def main():
         result["failure"] = traceback.format_exc()
         print(result["failure"], flush=True)
     finally:
-        observe_navigation = False
         cleanup_errors = []
+        if stopper is not None and (output / "truth.csv").exists():
+            try:
+                result["safety_stop"] = halt()
+                result["safety_stop"]["teardown_begin_sim_time"] = truth()["sim_time"]
+            except Exception as error:
+                cleanup_errors.append("safety stop: " + str(error))
+        observe_navigation = False
         for p in reversed(processes):
             try:
                 stop(p)
@@ -426,6 +457,8 @@ def main():
                 cleanup_errors.append(str(error))
         result["cleanup_errors"] = cleanup_errors
         result["shutdowns"] = manager.stops
+        result["navigation_end_ns"] = node.get_clock().now().nanoseconds
+        result["goal_windows"] = goal_windows
         for log in logs:
             log.close()
         os.close(writer)
@@ -488,15 +521,30 @@ def main():
                 (output / "localization_tf.log").read_text() if (
                     output / "localization_tf.log").exists() else "",
                 owner_samples, result.get("navigation_start_ns", 0),
-                result.get("navigation_end_ns", node.get_clock().now().nanoseconds))
+                result.get("navigation_end_ns", node.get_clock().now().nanoseconds), result.get("safety_stops"))
             command_rows = result["command_ownership"]["messages"]
             with (output / "command_owners.csv").open("w") as file:
                 writer_csv = csv.DictWriter(file, fieldnames=[
                     "received_steady_ns", "sim_stamp_ns", "topic", "rmw_gid", "publisher_gid",
-                    "node", "active_actions", "action_role_matches",
+                    "node", "active_actions", "action_role_matches", "safety_zero",
                     "vx", "wz", "vy", "vz", "wx", "wy"])
                 writer_csv.writeheader()
                 writer_csv.writerows(command_rows)
+            classified = [attribute_path(json.loads(line), goal_windows)
+                          for line in (output / "planned_paths.jsonl").read_text().splitlines()]
+            (output / "attributed_paths.jsonl").write_text(
+                "".join(json.dumps(p) + "\n" for p in classified))
+            result["path_attribution"] = {"passed": all(
+                p["attribution_valid"] for p in classified), "count": len(classified)}
+            cancellation_complete = bool(result.get("safety_stops"))
+            for receipt in result.get("safety_stops", []):
+                receipt["post_stop"] = post_stop_summary(
+                    physics, receipt["start"], receipt["stationary_verified"],
+                    receipt.get("resume_sim_time", math.inf))
+                cancel = receipt["cancellations"]
+                cancellation_complete = cancellation_complete and all(
+                    name in cancel and "incomplete" not in cancel[name]
+                    for name in ("navigate_to_pose", "follow_path"))
             errors = amcl_errors(amcl_poses, load_csv(output / "truth.csv")) if (
                 output / "truth.csv").exists() else []
             with (output / "amcl_gt.csv").open("w") as file:
@@ -514,6 +562,9 @@ def main():
             for key in ("mapping", "mapping_no_stalls", "save", "reset_recovery"):
                 del result["criteria"][key]
             result["criteria"].update({
+                "safety_stop": cancellation_complete and all(
+                    r["post_stop"]["passed"] for r in result.get("safety_stops", [])),
+                "path_attribution": result["path_attribution"]["passed"],
                 "goal_time": len(result["goals"]) == 3 and all(
                     row["wall_sec"] <= 150 for row in result["goals"]),
                 "zero_falls": bool(result.get("standup", {}).get("completed"))
