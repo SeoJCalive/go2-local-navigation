@@ -52,12 +52,16 @@ def grid_points(grid, value):
 
 
 def path_hits_box(poses, padding=.43):
-    """Continuous segment/AABB test, including sparse two-point paths."""
+    """Test continuous path distance to BOX against the circular hard margin."""
     a, tx, ty = WORLD_MAP
     ca, sa = math.cos(a), math.sin(a)
     points = [(ca*(p[0]-tx)+sa*(p[1]-ty), -sa*(p[0]-tx)+ca*(p[1]-ty))
               for p in poses]
-    bounds = ((BOX[0]-padding, BOX[1]+padding), (BOX[2]-padding, BOX[3]+padding))
+    bounds = ((BOX[0], BOX[1]), (BOX[2], BOX[3]))
+    for x, y in points:
+        if math.hypot(max(BOX[0]-x, 0., x-BOX[1]),
+                      max(BOX[2]-y, 0., y-BOX[3])) <= padding:
+            return True
     for start, end in zip(points, points[1:]):
         low, high = 0., 1.
         for dim, (lo, hi) in enumerate(bounds):
@@ -71,6 +75,17 @@ def path_hits_box(poses, padding=.43):
                 low, high = max(low, t0), min(high, t1)
         if low <= high:
             return True
+        # For disjoint segments, a closest pair contains an endpoint of one.
+        # Path endpoints were checked above; project all four box corners.
+        dx, dy = end[0]-start[0], end[1]-start[1]
+        length_sq = dx*dx+dy*dy
+        if length_sq == 0:
+            continue
+        for x in bounds[0]:
+            for y in bounds[1]:
+                t = max(0., min(1., ((x-start[0])*dx+(y-start[1])*dy)/length_sq))
+                if math.hypot(start[0]+t*dx-x, start[1]+t*dy-y) <= padding:
+                    return True
     return False
 
 
