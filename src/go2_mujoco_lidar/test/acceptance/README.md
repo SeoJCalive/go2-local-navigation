@@ -2,6 +2,15 @@
 판정으로 연결한다. 실제 로봇 동작·전체 지도 정확도는 이 절차의 검증 범위 밖이다. -->
 # MuJoCo 수용 시험
 
+`costmap_recording.py`는 `/scan`과 global/local costmap의 full 및 update를
+`costmap_scan.cdr.jsonl`에 원본 CDR, header, 수신 steady/sim 시각과 함께
+기록한다. 수신 sequence의 첫 full 뒤 rectangle update를 적용하며 새 full은
+rolling origin과 크기의 baseline을 교체한다. 최신 grid와 scan만 메모리에
+유지하고 실행당 512 MiB 상한을 넘기기 전에 명시적으로 실패한다.
+Humble update header stamp가 0이므로 수신 시각은 native 내부 update와의
+원자적 동시성을 보증하지 않는다. `result.json.costmap_scan_recording`은
+topic별 수와 bytes 및 상한 소진 여부를 보존한다.
+
 ## G03 저장 지도 진입점
 
 저장 지도 시험의 종료와 개별 goal abort는 `safety_stop.py`로 Nav2 cancel-all을
