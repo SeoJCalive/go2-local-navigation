@@ -49,8 +49,8 @@ controller_server:
       min_vel_y: 0.0
       max_vel_theta: 1.0
       # XYThetaIterator rejects only when BOTH speeds are below their minima.
-      # Positive XY minimum is necessary to exclude weak in-place yaw samples.
-      min_speed_xy: 0.05
+      # .20 excludes weak low-yaw forward samples; |wz|>=.5 may still pass.
+      min_speed_xy: 0.20
       max_speed_xy: 0.25
       min_speed_theta: 0.5
       acc_lim_x: 0.5

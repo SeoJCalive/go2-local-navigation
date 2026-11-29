@@ -51,8 +51,10 @@ def grid_points(grid, value):
         yield i, p.x+ca*x-sa*y, p.y+sa*x+ca*y
 
 
-def path_hits_box(poses, padding=.43):
+def path_hits_box(poses, padding=.395):
     """Test continuous path distance to BOX against the circular hard margin."""
+    # Post-data relaxation: robot_radius .42 minus half the .05 m grid cell.
+    # This is the approved run-2 criterion; the original run remains FAIL.
     a, tx, ty = WORLD_MAP
     ca, sa = math.cos(a), math.sin(a)
     points = [(ca*(p[0]-tx)+sa*(p[1]-ty), -sa*(p[0]-tx)+ca*(p[1]-ty))

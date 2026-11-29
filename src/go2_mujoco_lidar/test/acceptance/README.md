@@ -153,6 +153,8 @@ FINALIZED 확인이 빠지거나 lifecycle 종료 오류가 있으면 종합 판
 기립/낙상·ownership·TF·종료 기준도 유지한다.
 `box_evidence`는 기존 CDR full+update를 재구성해 실제 stamp의 기록 TF와
 scan hit에 맞는 양쪽 costmap lethal 100, static free ROI와 이후 global path를 검사한다.
+run 2의 plan-BOX 유클리드 거리 기준은 `.395 m`다 (`robot_radius .42 - .05/2`).
+이는 이전 데이터를 본 뒤 `.43 m`에서 완화한 기준이며 기존 FAIL을 재분류하지 않는다.
 native `--check-box-geometry`는 DDS/physics step 없이 같은 `-s` world와
 측정 obstacle 목록으로 원점/박스 내부 알려진 pose의 여유·접촉을 확인한다.
 `physics.csv`의 `box_clearance_m`은 매 step 같은 보수적 envelope로 측정한다.

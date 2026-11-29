@@ -35,7 +35,8 @@ def test_shim_reaches_responsive_band_in_one_control_cycle():
     assert controller["angular_disengage_threshold"] < controller["angular_dist_threshold"]
     assert controller["xy_goal_tolerance"] == goal["xy_goal_tolerance"]
     # XYThetaIterator's minimum-speed rejection combines XY and theta with AND.
-    assert 0 < controller["min_speed_xy"] < controller["max_vel_x"]
+    assert controller["min_vel_x"] == 0.0
+    assert controller["min_speed_xy"] == 0.20 < controller["max_vel_x"]
     assert controller["min_speed_theta"] >= floor
     # Measured worst-sign response, rather than candidate command, clears progress.
     progress = params["progress_checker"]

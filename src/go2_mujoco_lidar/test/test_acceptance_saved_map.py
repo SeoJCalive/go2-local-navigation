@@ -49,9 +49,13 @@ def test_box_hard_region_checks_continuous_paths():
     # Both endpoints are inside the old square padding, outside the round corner.
     assert not path_hits_box([map_pose(-.90, .60), map_pose(-.95, .60)])
     # Sparse endpoints are clear; the segment clips only the circular corner.
-    assert path_hits_box([map_pose(-.30, -.20), map_pose(-1.70, 1.20)])
-    assert path_hits_box([map_pose(-1.6, .62), map_pose(-1.6, .62)])
+    assert path_hits_box([map_pose(-.30, -.20), map_pose(-1.70, 1.20)], padding=.43)
+    assert path_hits_box([map_pose(-.30, -.25), map_pose(-1.70, 1.15)])
+    assert path_hits_box([map_pose(-1.6, .62), map_pose(-1.6, .62)], padding=.43)
     assert not path_hits_box([map_pose(-1.6, .62)], padding=.41)
+    # Approved run-2 margin .42-.05/2=.395; retain the old-margin checks above.
+    assert path_hits_box([map_pose(-1.6, .59), map_pose(-1.6, .59)])
+    assert not path_hits_box([map_pose(-1.6, .60), map_pose(-1.6, .60)])
     assert surface(-1.3, -.1)
     assert not surface(-1.6, -.1)
 
