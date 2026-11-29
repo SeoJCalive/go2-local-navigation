@@ -283,11 +283,23 @@ def attribute_path(path, windows):
     the goal; the NavFn tolerance square bounds its endpoint. Unknown/zero stamps
     and mismatched endpoints remain instrument failures, not discarded evidence.
     Delayed previous-goal paths keep the previous ID even after the next starts.
+    A shared /clock tick can put the previous plan exactly on the next start.
+    Only at that identical boundary, its endpoint may select the previous goal.
     """
     stamp = path["stamp"][0]*10**9 + path["stamp"][1]
     matches = [w for w in windows if w["start_sim_ns"] <= stamp
                < w.get("end_sim_ns", math.inf)] if stamp > 0 else []
     owner = matches[0] if len(matches) == 1 else None
+    boundary_previous_goal = False
+    if owner and stamp == owner["start_sim_ns"] and path["poses"]:
+        index = windows.index(owner)
+        if index > 0:
+            previous = windows[index-1]
+            if previous.get("end_sim_ns") == stamp and all(
+                    abs(path["poses"][-1][i]-previous["map_goal"][i]) <= .100001
+                    for i in (0, 1)):
+                owner = previous
+                boundary_previous_goal = True
     valid = owner is not None
     if owner and path["poses"]:
         end = path["poses"][-1]
@@ -295,4 +307,5 @@ def attribute_path(path, windows):
             abs(end[i]-owner["map_goal"][i]) <= .100001 for i in (0, 1))
     return {**path, "goal_id": owner["id"] if owner else None,
             "kind": owner["kind"] if owner else None,
+            "boundary_previous_goal": boundary_previous_goal,
             "attribution_valid": bool(valid)}
