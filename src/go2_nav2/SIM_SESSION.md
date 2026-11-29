@@ -34,8 +34,10 @@ D01 freejoint qpos 실측에서 제자리 `-0.5/+0.5` 입력의 응답은
 `0.5`로 선택했다. 기존 progress `0.20 rad / 10 s`는 유지한다.
 최저 실측 회전율로도 0.20 rad에 약 0.56초가 필요하다.
 DWB `XYThetaIterator::isValidSpeed`는 XY와 theta 최저 조건을 AND로 결합하므로
-`min_speed_theta`만 올리는 대신 `min_speed_xy=0.05`도 함께 지정한다.
-이는 느린/제자리 DWB 회전 후보에도 하한을 적용한다.
+`min_speed_theta=0.5`와 `min_speed_xy=0.20`을 함께 지정한다.
+같은 Down 정책의 저속 약응답을 보고 XY 최소를 `.05`에서 `.20`으로 올렸다.
+`min_vel_x=0.0`은 유지하므로 `|wz|>=.5`인 작은 전진 후보는 여전히 가능하다.
+이 설정은 박스 시험을 포함한 모든 simulation 코스에 적용된다.
 
 bridge는 Velocity_Down의 `v0.1.8_fast_flat_40k/params/deploy.yaml`에 맞춰
 vx `[-2,4]`, vy `[-1,1]`, yaw `[-2,2]`를 정규화한다. 다른 policy 선택은

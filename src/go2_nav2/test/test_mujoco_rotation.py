@@ -35,7 +35,8 @@ def test_shim_reaches_responsive_band_in_one_control_cycle():
     assert controller["angular_disengage_threshold"] < controller["angular_dist_threshold"]
     assert controller["xy_goal_tolerance"] == goal["xy_goal_tolerance"]
     # XYThetaIterator's minimum-speed rejection combines XY and theta with AND.
-    assert 0 < controller["min_speed_xy"] < controller["max_vel_x"]
+    assert controller["min_vel_x"] == 0.0
+    assert controller["min_speed_xy"] == 0.20 < controller["max_vel_x"]
     assert controller["min_speed_theta"] >= floor
     # Measured worst-sign response, rather than candidate command, clears progress.
     progress = params["progress_checker"]
@@ -68,6 +69,11 @@ def test_source_height_covers_nominal_base_plane_and_rejects_ground():
     assert source["min_obstacle_height"] < .322 < nominal_z
     assert source["max_obstacle_height"] >= nominal_z + local["resolution"]
     assert source["marking"] and source["clearing"]
-    # This configuration has no global scan source with the same defect.
-    assert config["global_costmap"]["global_costmap"]["ros__parameters"]["plugins"] == [
-        "static_layer", "inflation_layer"]
+    global_map = config["global_costmap"]["global_costmap"]["ros__parameters"]
+    assert global_map["plugins"] == ["static_layer", "obstacle_layer", "inflation_layer"]
+    assert global_map["obstacle_layer"] == local["obstacle_layer"]
+    assert source["obstacle_max_range"] == 2.5
+    assert source["raytrace_max_range"] == 3.0
+    tree = ET.parse(Path(__file__).parents[1] /
+                    "behavior_trees/navigate_to_pose_shadow.xml")
+    assert tree.find(".//RateController").get("hz") == "1.0"

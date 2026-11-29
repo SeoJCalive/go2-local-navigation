@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent / "acceptance"))
 from safety_stop import stationary, post_stop_summary
 from saved_map import truth_tail, attribute_path
@@ -153,3 +155,27 @@ def test_delayed_r03_path_not_attributed_to_x04():
                     {**current, "stamp": [560, 520000000]},
                     {**current, "poses": [[0., 0., 0.]]}):
         assert not attribute_path(invalid, windows)["attribution_valid"]
+
+
+@pytest.mark.parametrize("offset,endpoint,valid", [
+    (0, [4.298595638999242, -.29965656064137597], True),
+    (1, [4.298595638999242, -.29965656064137597], False),
+    (0, [2., 2.], False),
+])
+def test_previous_goal_endpoint_only_at_exact_switch(offset, endpoint, valid):
+    # Run-2 row 160 (zero-based): goal 4 plan shares goal 5's start clock tick.
+    windows = [
+        dict(id="4", kind="positive", start_sim_ns=136696000000,
+             end_sim_ns=172718000000, map_goal=[4.298595638999242, -.29965656064137597]),
+        dict(id="5", kind="positive", start_sim_ns=172718000000,
+             map_goal=[-.0014251051562314404, .000045958254625307515]),
+    ]
+    path = dict(stamp=[172, 718000000+offset], frame="map",
+                received_steady_ns=6055348387858321, received_sim_ns=172718000000,
+                poses=[[4.3100001832842825, -.35999991580843904, 0.],
+                       [4.3100001832842825, -.309999915063381, 0.],
+                       [*endpoint, -3.141523472104602]])
+    row = attribute_path(path, windows)
+    assert row["attribution_valid"] is valid
+    assert row["boundary_previous_goal"] is valid
+    assert row["goal_id"] == ("4" if valid else "5")

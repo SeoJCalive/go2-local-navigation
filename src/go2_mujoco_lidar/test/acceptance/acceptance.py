@@ -32,7 +32,7 @@ from tf2_ros import Buffer, TransformListener
 
 from owned_processes import OwnedProcesses, existing_stack, snapshot
 from ament_index_python.packages import get_package_prefix
-from saved_map import (COMMAND_TOPICS, GOALS, WIDE_GOALS, WORLD_MAP, amcl_errors, opening_passages,
+from saved_map import (COMMAND_TOPICS, GOALS, WIDE_GOALS, BOX_GOALS, box_detour, WORLD_MAP, amcl_errors, opening_passages,
                        command_ownership, load_csv, map_pose, physics_summary, truth_tail, attribute_path)
 from safety_stop import SafetyStop, post_stop_summary
 from costmap_recording import CostmapRecording
@@ -56,8 +56,11 @@ def main():
     parser.add_argument("--route", type=Path, default=HERE / "route.json")
     parser.add_argument("--saved-map", type=Path,
                         help="G03: skip mapping/reset; fixed H3 transform and three world goals")
-    parser.add_argument("--wide-course", action="store_true",
+    course = parser.add_mutually_exclusive_group()
+    course.add_argument("--wide-course", action="store_true",
                         help="G03 saved-map: five fixed world goals and directed door passages")
+    course.add_argument("--box-course", action="store_true",
+                        help="G03 saved-map: one (-5,0,0) goal around the private world box")
     parser.add_argument("--simulator", type=Path,
                         default=SIM_DEPS / "acceptance-build/acceptance_simulator")
     parser.add_argument("--controller", type=Path, default=CONTROLLER_DIR / "go2_ctrl")
@@ -71,8 +74,8 @@ def main():
                         default=PROJECT / "third_party/tf2/install")
     parser.add_argument("--dds-config", type=Path, default=HERE / "cyclonedds.xml")
     args = parser.parse_args()
-    if args.wide_course and not args.saved_map:
-        parser.error("--wide-course requires --saved-map")
+    if (args.wide_course or args.box_course) and not args.saved_map:
+        parser.error("course options require --saved-map")
     for executable_path in (args.simulator, args.controller, args.tf_observer):
         if not executable_path.is_file():
             parser.error(f"missing executable: {executable_path}; "
@@ -87,9 +90,10 @@ def main():
             or os.environ.get("ROS_LOCALHOST_ONLY") != "1"
             or os.environ.get("CYCLONEDDS_URI") != config.as_uri()):
         raise ValueError("domain/localhost/DDS environment does not match arguments")
-    goals = ([p[:2] for p in WIDE_GOALS] if args.wide_course else GOALS
+    course_goals = BOX_GOALS if args.box_course else WIDE_GOALS
+    goals = ([p[:2] for p in course_goals] if args.wide_course or args.box_course else GOALS
              ) if args.saved_map else json.loads(args.goals.read_text())
-    goal_yaws = [p[2] for p in WIDE_GOALS] if args.wide_course else [0.] * len(goals)
+    goal_yaws = [p[2] for p in course_goals] if args.wide_course or args.box_course else [0.] * len(goals)
     route_points = json.loads(args.route.read_text())
     for points in (goals, route_points):
         if not points or any(len(p) != 2 or not all(math.isfinite(v) for v in p) for p in points):
@@ -111,6 +115,7 @@ def main():
         result["mode"] = "saved-map-headless"
         result["criteria_version"] = 3
         result["wide_course"] = args.wide_course
+        result["box_course"] = args.box_course
         progress("시작 v3 headless 저장 지도 Nav2 단일 실행")
     result["paths"] = {
         name: str(getattr(args, name).resolve()) for name in (
@@ -175,7 +180,8 @@ def main():
              m.linear.y, m.linear.z, m.angular.x, m.angular.y]), 100),
         node.create_subscription(PlannedPath, "/plan", record_path, 20),
     ]
-    recording = CostmapRecording(node, output, costmaps)
+    recording = CostmapRecording(node, output, costmaps,
+                                transform_buffer=buffer if args.box_course else None)
 
     def checkpoint():
         (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -591,6 +597,12 @@ def main():
                 result["opening_passages"] = opening_passages(
                     load_csv(output / "truth.csv"), result["goals"])
                 result["criteria"]["opening_passages"] = result["opening_passages"]["passed"]
+            if args.box_course:
+                from box_evidence import box_evidence
+                result["box_detour"] = box_detour(load_csv(output / "truth.csv"), result["goals"])
+                result["box_evidence"] = box_evidence(output, samples["maps"], classified)
+                result["criteria"]["box_detour"] = result["box_detour"]["passed"]
+                result["criteria"].update(result["box_evidence"]["criteria"])
         result["passed"] = not result.get("failure") and all(result["criteria"].values())
         checkpoint()
         progress("종료 정리 판정=" + ("PASS" if result["passed"] else "FAIL")

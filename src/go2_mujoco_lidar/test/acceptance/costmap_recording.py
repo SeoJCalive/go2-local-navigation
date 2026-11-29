@@ -16,7 +16,9 @@ from map_msgs.msg import OccupancyGridUpdate
 from nav_msgs.msg import OccupancyGrid
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.serialization import serialize_message
+from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
+from tf2_ros import TransformException
 
 
 def apply_update(grid, update):
@@ -35,8 +37,10 @@ def apply_update(grid, update):
 
 
 class CostmapRecording:
-    def __init__(self, node, output, grids, max_bytes=512 * 1024 * 1024):
+    def __init__(self, node, output, grids, max_bytes=512 * 1024 * 1024,
+                 transform_buffer=None):
         self.node, self.grids, self.max_bytes = node, grids, max_bytes
+        self.transform_buffer = transform_buffer
         self.stream = (output / "costmap_scan.cdr.jsonl").open("xb")
         self.bytes = 0
         self.exhausted = False
@@ -69,6 +73,24 @@ class CostmapRecording:
             "received_sim_ns": self.node.get_clock().now().nanoseconds,
             "cdr": base64.b64encode(serialize_message(message)).decode("ascii"),
         }
+        if self.transform_buffer is not None:
+            # Preserve exact-stamp TF alongside evidence. Zero-stamp Humble
+            # updates use their receipt simulation time, never TF "latest".
+            stamp = Time.from_msg(message.header.stamp)
+            if stamp.nanoseconds == 0:
+                stamp = Time(nanoseconds=row["received_sim_ns"])
+            row["transform_stamp_ns"] = stamp.nanoseconds
+            row["map_from_frame"] = None
+            if row["frame"] == "map":
+                row["map_from_frame"] = [0., 0., 0., 0., 0., 0., 1.]
+            else:
+                try:
+                    tf = self.transform_buffer.lookup_transform("map", row["frame"], stamp).transform
+                    row["map_from_frame"] = [
+                        tf.translation.x, tf.translation.y, tf.translation.z,
+                        tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w]
+                except TransformException:
+                    pass  # Explicitly missing; cannot support box marking.
         data = (json.dumps(row, separators=(",", ":")) + "\n").encode()
         if self.bytes + len(data) > self.max_bytes:
             self.exhausted = True
