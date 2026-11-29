@@ -18,6 +18,52 @@ COMMAND_NODES = NAV2_COMMAND_NODES | {"/go2_nav2_mujoco_bridge"}
 # H3 frozen/result.json, order yaw, tx, ty; not fitted to this run's AMCL.
 WORLD_MAP = (6.918148519170386e-05, -0.0014251051562314404, 4.5958254625307515e-05)
 GOALS = [[.8, 0.], [1.5, -1.], [0., 0.]]
+WIDE_GOALS = [[-5., 0., 0.], [-.2, 4., -math.pi/2],
+              [-.4, -.8, 0.], [4.3, -.3, math.pi], [0., 0., 0.]]
+
+
+def opening_passages(truth, goals):
+    """Intersect consecutive world GT segments with the three finite door spans.
+
+    Require the directed sequence in each goal interval, including both returns.
+    A point on the plane alone is insufficient; the segment must cross it.
+    """
+    doors = (("P14", "x", -3.2, -.8, .8),
+             ("P11", "y", 2.4, -1.2, .8),
+             ("P17", "x", 3.2, -.8, .8))
+    expected = [[("P14", -1)], [("P14", 1), ("P11", 1)],
+                [("P11", -1)], [("P17", 1)], [("P17", -1)]]
+    events = []
+    for name, axis, plane, low, high in doors:
+        left = None
+        for right in truth:
+            if float(right[axis]) == plane:
+                continue
+            if left is None:
+                left = right
+                continue
+            a, b = float(left[axis]), float(right[axis])
+            previous, left = left, right
+            if not (a < plane < b or b < plane < a):
+                continue
+            fraction = (plane-a)/(b-a)
+            other = "y" if axis == "x" else "x"
+            transverse = float(previous[other]) + fraction*(
+                float(right[other])-float(previous[other]))
+            if low < transverse < high:
+                stamp = float(previous["sim_time"]) + fraction*(
+                    float(right["sim_time"])-float(previous["sim_time"]))
+                events.append({"opening": name, "direction": 1 if b > a else -1,
+                               "sim_time": stamp, "transverse_m": transverse})
+    events.sort(key=lambda event: event["sim_time"])
+    intervals = []
+    for goal, required in zip(goals, expected):
+        selected = [event for event in events
+                    if goal["start_sim_time"] <= event["sim_time"] <= goal["truth"]["sim_time"]]
+        intervals.append({"goal": goal["index"], "expected": required, "events": selected,
+                          "passed": [(e["opening"], e["direction"]) for e in selected] == required})
+    return {"events": events, "goals": intervals,
+            "passed": len(goals) == len(expected) and all(g["passed"] for g in intervals)}
 
 
 def map_pose(x, y, angle=0.):
