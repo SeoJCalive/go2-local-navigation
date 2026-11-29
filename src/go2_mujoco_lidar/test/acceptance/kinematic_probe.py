@@ -9,6 +9,10 @@ CASES = {f"vx{int(v*100):02}": (v, 0., 0.) for v in (.05, .1, .2, .3)}
 CASES.update({f"wz{int(v*100):02}": (0., 0., v) for v in (.05, .1, .2, .4)})
 CASES.update(arc=(.1, .05, .2), wall=(0., .2, 0.))
 
+# Instrument tolerances: noiseless raycast, half of the 0.05 m map cell.
+WALL_RESIDUAL_M = .025
+SELF_HALF_BOX_M = (.42+.05, .42+.05, .50+.05)
+
 
 def yaw(q):
     return math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
@@ -180,9 +184,9 @@ class KinematicProbe:
         if any(name not in fields or fields[name].datatype != 7 for name in ("x", "y", "z")):
             return {"passed": False, "missing": "FLOAT32 XYZ cloud"}
         q, t = cloud_tf.transform.rotation, cloud_tf.transform.translation
-        distances = []
+        points = []
         data = bytes(m.data)
-        for i in range(0, m.width*m.height, max(1, m.width*m.height//1000)):
+        for i in range(m.width*m.height):
             offset = (i//m.width)*m.row_step+(i % m.width)*m.point_step
             p = [struct.unpack_from(">f" if m.is_bigendian else "<f", data,
                                     offset+fields[k].offset)[0] for k in ("x", "y", "z")]
@@ -193,18 +197,49 @@ class KinematicProbe:
             v = [q.y*u[2]-q.z*u[1], q.z*u[0]-q.x*u[2], q.x*u[1]-q.y*u[0]]
             point = [p[k]+2*q.w*u[k]+2*v[k]+shift
                      for k, shift in enumerate((t.x, t.y, t.z))]
-            distances.append(min(self.surface_distance(point, g) for g in self.geoms))
-        cloud_ok = bool(distances) and all(row[1] and row[2] > 0 for row in self.clouds)
+            points.append(point)
+        base = interpolate(self.odometry, m.header.stamp.sec+m.header.stamp.nanosec/1e9)
+        consistency = self.world_consistency(points, base, self.geoms)
+        self.receipt["cloud_world_sample"] = {
+            "stamp": [m.header.stamp.sec, m.header.stamp.nanosec],
+            "base": base, "points": points}
+        cloud_ok = consistency["passed"] and all(row[1] and row[2] > 0 for row in self.clouds)
         cloud_ok &= all(b[0] > a[0] for a, b in zip(self.clouds, self.clouds[1:]))
         maximum = [max(e[k] for e in errors) for k in (0, 1)]
         return {"odom_gt_max_xy_m": maximum[0], "odom_gt_max_yaw_rad": maximum[1],
                 "odom_gt_final_xy_m": errors[-1][0], "odom_gt_final_yaw_rad": errors[-1][1],
                 "tf_odom_xy_m": tf_xy, "tf_odom_yaw_rad": tf_yaw,
                 "cloud_frame": m.header.frame_id, "cloud_count": len(self.clouds),
-                "cloud_world_surface_max_m": max(distances),
-                "cloud_world_surface_p95_m": sorted(distances)[int(.95*(len(distances)-1))],
+                **consistency,
                 "passed": maximum[0] <= .02 and maximum[1] <= .02 and
                 tf_xy <= .001 and tf_yaw <= .001 and cloud_ok}
+
+    @staticmethod
+    def world_consistency(points, base, geoms):
+        """Exclude base-frame body/footprint and ground, then test static surfaces."""
+        walls = [g for g in geoms if g[0] in ("box", "cylinder")]
+        floors = [g for g in geoms if g[0] == "plane"]
+        distances, self_count, ground_count = [], 0, 0
+        for point in points:
+            x, y, z = [a-b for a, b in zip(point, base[1:4])]
+            local = (math.cos(base[4])*x+math.sin(base[4])*y,
+                     -math.sin(base[4])*x+math.cos(base[4])*y, z)
+            if all(abs(v) <= bound for v, bound in zip(local, SELF_HALF_BOX_M)):
+                self_count += 1
+                continue
+            if any(KinematicProbe.surface_distance(point, g) <= WALL_RESIDUAL_M
+                   for g in floors):
+                ground_count += 1
+                continue
+            distances.append(min(KinematicProbe.surface_distance(point, g) for g in walls))
+        maximum = max(distances) if distances else None
+        return {"cloud_world_surface_max_m": maximum,
+                "cloud_world_surface_p95_m": (
+                    sorted(distances)[int(.95*(len(distances)-1))] if distances else None),
+                "cloud_wall_points": len(distances), "cloud_self_excluded": self_count,
+                "cloud_ground_excluded": ground_count,
+                "cloud_wall_threshold_m": WALL_RESIDUAL_M,
+                "passed": bool(distances) and maximum <= WALL_RESIDUAL_M}
 
     @staticmethod
     def surface_distance(point, geom):

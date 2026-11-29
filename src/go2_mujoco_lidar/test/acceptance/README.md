@@ -18,6 +18,17 @@ fresh 세션을 사용한다. 하나라도 FAIL이면 G04-K를 실행하지 않�
 
 ## G03 저장 지도 진입점
 
+### 2026-11-29 LiDAR 자기 검증 계측 수정
+
+raw cloud를 같은 stamp의 TF로 world에 옮긴 뒤 base 축 footprint half-box
+(.42,.42,.50) m에 각 축 .05 m margin을 더한 내부 점과 ground plane에서
+.025 m 이내 점을 제외한다. 남은 모든 점을 world XML의 정적 box/cylinder
+표면과 비교하고 최대 잔차 ≤.025 m, 비교 점 수 >0을 gate로 사용한다.
+현재 native raycast는 추가 잡음이 없는 결정적 거리이며 .025 m는
+float32·TF 수치 오차보다 크고 .05 m map cell의 절반이다.
+이는 계측 대상과 판정 누락의 수정이며 cadbf82의 기존 G04-K 기준은 유지한다.
+분류 전 world 점·base pose·stamp와 제외 수를 receipt에 보존한다.
+
 저장 지도 시험의 종료와 개별 goal abort는 `safety_stop.py`로 Nav2 cancel-all을
 요청한 뒤 bridge zero를 50 Hz로 유지한다. 독립 GT의 선속도 `<.03 m/s`와
 각속도 `<.10 rad/s`를 연속 1 sim s 확인한 뒤 teardown 또는 다음 goal을

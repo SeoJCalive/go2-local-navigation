@@ -54,3 +54,29 @@ def test_cloud_surface_oracle_handles_rotated_box_cylinder_and_ground():
     assert distance([0., 2., 0.], ("box", [0., 0., 0.], [1., .5, .5], math.pi/2)) == 1
     assert distance([.3, 0., .5], ("cylinder", [0., 0., .5], [.3, .5], 0.)) == 0
     assert distance([1., 2., .1], ("plane", [0., 0., 0.], [10., 10., .1], 0.)) == .1
+
+
+def test_cloud_self_returns_and_ground_are_excluded_before_wall_gate():
+    geoms = [("box", [2., 0., .75], [.05, 2., .75], 0.),
+             ("plane", [0., 0., 0.], [10., 10., .1], 0.)]
+    base = [0., 0., 0., .3, 0.]
+    points = [[.2, .15, .25], [-.46, .46, .1], [1., 1., 0.],
+              [1.95, -.5, .3], [1.95, .5, .6]]
+    result = KinematicProbe.world_consistency(points, base, geoms)
+    assert result["passed"]
+    assert result["cloud_self_excluded"] == 2
+    assert result["cloud_ground_excluded"] == 1
+    assert result["cloud_wall_points"] == 2
+    assert result["cloud_world_surface_max_m"] < 1e-12
+    assert not KinematicProbe.world_consistency(points[:3], base, geoms)["passed"]
+
+
+def test_shifted_wall_cloud_fails_unchanged_residual_threshold():
+    geoms = [("box", [2., 0., .75], [.05, 2., .75], 0.)]
+    base = [0., 0., 0., .3, math.pi/2]
+    correct = [[1.95, y, .3] for y in (-1., 0., 1.)]
+    assert KinematicProbe.world_consistency(correct, base, geoms)["passed"]
+    shifted = [[x-.1, y, z] for x, y, z in correct]
+    result = KinematicProbe.world_consistency(shifted, base, geoms)
+    assert not result["passed"]
+    assert math.isclose(result["cloud_world_surface_max_m"], .1)
