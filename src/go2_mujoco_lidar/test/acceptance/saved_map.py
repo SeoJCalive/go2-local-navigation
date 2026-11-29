@@ -20,6 +20,49 @@ WORLD_MAP = (6.918148519170386e-05, -0.0014251051562314404, 4.5958254625307515e-
 GOALS = [[.8, 0.], [1.5, -1.], [0., 0.]]
 WIDE_GOALS = [[-5., 0., 0.], [-.2, 4., -math.pi/2],
               [-.4, -.8, 0.], [4.3, -.3, math.pi], [0., 0., 0.]]
+BOX_GOALS = WIDE_GOALS[:1]
+
+
+def box_detour(truth, goals):
+    """Clip continuous GT segments to the box slab, then require one safe side.
+
+    The approved .43 m envelope and .10 m margin give y >= .73 or <= -.93.
+    Stopping before the slab, a touch, or a straight crossing cannot pass.
+    P14 westbound and the terminal independent goal checks remain mandatory.
+    """
+    points = []
+    door = False
+    if len(goals) != 1:
+        return {"passed": False, "side": None, "slab_points": [], "p14": False}
+    goal = goals[0]
+    rows = [r for r in truth if goal["start_sim_time"] <= float(r["sim_time"])
+            <= goal["truth"]["sim_time"]]
+    entered = exited = False
+    for a, b in zip(rows, rows[1:]):
+        ax, ay, bx, by = (float(r[k]) for r, k in
+                          ((a, "x"), (a, "y"), (b, "x"), (b, "y")))
+        if ax > -1.3 >= bx:
+            entered = True
+        if ax >= -1.9 > bx:
+            exited = True
+        if ax > -3.2 > bx:
+            y = ay + (-3.2-ax)/(bx-ax)*(by-ay)
+            door = door or -.8 < y < .8
+        if bx == ax:
+            if -1.9 <= ax <= -1.3:
+                points.extend([[ax, ay], [bx, by]])
+            continue
+        t0, t1 = sorted(((-1.9-ax)/(bx-ax), (-1.3-ax)/(bx-ax)))
+        low, high = max(0., t0), min(1., t1)
+        if low <= high:
+            points.extend([[ax+t*(bx-ax), ay+t*(by-ay)] for t in (low, high)])
+    side = ("north" if points and min(p[1] for p in points) >= .73
+            else "south" if points and max(p[1] for p in points) <= -.93 else None)
+    passed = (entered and exited and door and side is not None
+              and goal["status"] == 4 and goal["wall_sec"] <= 150
+              and goal["position_error_m"] <= .3)
+    return {"passed": passed, "side": side, "slab_points": points, "p14": door,
+            "entered_east": entered, "exited_west": exited}
 
 
 def opening_passages(truth, goals):

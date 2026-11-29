@@ -37,7 +37,8 @@ int main(int argc, char **argv)
     ("dds-config", po::value<std::string>()->required())
     ("fifo", po::value<std::string>()->required())
     ("output", po::value<std::string>()->required())
-    ("progress-log", po::value<std::string>());
+    ("progress-log", po::value<std::string>())
+    ("check-box-geometry", "Offline known-pose check; no DDS or physics stepping");
   po::variables_map args;
   po::store(po::parse_command_line(argc, argv, options), args);
   po::notify(args);
@@ -53,6 +54,41 @@ int main(int argc, char **argv)
   if (!model) {std::cerr << error << '\n'; return 1;}
   auto *data = mj_makeData(model);
   mj_forward(model, data);
+  std::vector<int> obstacles, robot_geoms;
+  for (int g = 0; g < model->ngeom; ++g) {
+    if (!model->geom_contype[g] && !model->geom_conaffinity[g]) continue;
+    if (model->geom_bodyid[g] != 0) robot_geoms.push_back(g);
+    else if (model->geom_type[g] != mjGEOM_PLANE) {
+      if (model->geom_type[g] != mjGEOM_BOX && model->geom_type[g] != mjGEOM_CYLINDER)
+        throw std::runtime_error("G03 world envelope supports only box/cylinder");
+      obstacles.push_back(g);
+    }
+  }
+  const int box = mj_name2id(model, mjOBJ_GEOM, "g03_box");
+  if (args.count("check-box-geometry")) {
+    if (box < 0 || std::find(obstacles.begin(), obstacles.end(), box) == obstacles.end())
+      throw std::runtime_error("box missing from measured collision envelope");
+    double gaps[2];
+    int box_contacts = 0;
+    for (int pose = 0; pose < 2; ++pose) {
+      data->qpos[0] = pose ? -1.6 : 0.;
+      data->qpos[1] = pose ? -.1 : 0.;
+      data->qpos[2] = .32;
+      mj_forward(model, data);
+      gaps[pose] = std::numeric_limits<double>::infinity();
+      for (int r : robot_geoms) gaps[pose] = std::min(gaps[pose], clearance2d(model, data, box, r));
+      if (pose) for (int i = 0; i < data->ncon; ++i)
+        if (data->contact[i].geom[0] == box || data->contact[i].geom[1] == box) ++box_contacts;
+    }
+    const bool passed = gaps[0] > .5 && gaps[1] < 0. && box_contacts > 0;
+    std::cout << std::setprecision(17) << std::boolalpha
+              << "{\"box_geom\":" << box << ",\"outside_gap_m\":" << gaps[0]
+              << ",\"inside_gap_m\":" << gaps[1] << ",\"inside_box_contacts\":"
+              << box_contacts << ",\"passed\":" << passed << "}\n";
+    mj_deleteData(data);
+    mj_deleteModel(model);
+    return passed ? 0 : 1;
+  }
   param::config.use_joystick = 1;
   param::config.joystick_type = "switch";
   param::config.joystick_device = args["fifo"].as<std::string>();
@@ -75,24 +111,14 @@ int main(int argc, char **argv)
   // G03 observes every step without changing physics, collision masks or policy.
   // Reuse G02's conservative horizontal support envelopes, including moving legs.
   std::ofstream physics, progress;
-  std::vector<int> obstacles, robot_geoms;
   bool contact_alert = false, fall_alert = false;
   G03Posture posture;
   bool standup_recorded = false;
   if (args.count("progress-log")) {
     progress.open(args["progress-log"].as<std::string>(), std::ios::app);
     physics.open(output / "physics.csv");
-    physics << "sim_time,x,y,z,min_clearance_m,robot_geom,world_geom,fall,roll,pitch\n"
+    physics << "sim_time,x,y,z,min_clearance_m,robot_geom,world_geom,fall,roll,pitch,box_clearance_m\n"
             << std::setprecision(17);
-    for (int g = 0; g < model->ngeom; ++g) {
-      if (!model->geom_contype[g] && !model->geom_conaffinity[g]) continue;
-      if (model->geom_bodyid[g] != 0) robot_geoms.push_back(g);
-      else if (model->geom_type[g] != mjGEOM_PLANE) {
-        if (model->geom_type[g] != mjGEOM_BOX && model->geom_type[g] != mjGEOM_CYLINDER)
-          throw std::runtime_error("G03 world envelope supports only box/cylinder");
-        obstacles.push_back(g);
-      }
-    }
     if (obstacles.empty() || robot_geoms.empty())
       throw std::runtime_error("G03 collision envelope geometry missing");
   }
@@ -132,9 +158,11 @@ int main(int argc, char **argv)
       }
       if (physics.is_open()) {
         double minimum = std::numeric_limits<double>::infinity();
+        double box_gap = std::numeric_limits<double>::infinity();
         int nearest_robot = -1, nearest_world = -1;
         for (int w : obstacles) for (int r : robot_geoms) {
           const double gap = clearance2d(model, data, w, r);
+          if (w == box) box_gap = std::min(box_gap, gap);
           if (gap < minimum) {minimum = gap; nearest_robot = r; nearest_world = w;}
         }
         const auto* q = data->qpos + 3;
@@ -157,7 +185,8 @@ int main(int argc, char **argv)
         }
         physics << data->time << ',' << data->qpos[0] << ',' << data->qpos[1] << ','
                 << data->qpos[2] << ',' << minimum << ',' << nearest_robot << ','
-                << nearest_world << ',' << fall << ',' << roll << ',' << pitch << '\n';
+                << nearest_world << ',' << fall << ',' << roll << ',' << pitch << ','
+                << box_gap << '\n';
         if (fall && !fall_alert) {
           progress << "G03/경보 낙상 sim=" << data->time << std::endl;
           fall_alert = true;

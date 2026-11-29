@@ -88,6 +88,54 @@ def test_rolling_baseline_replaces_previous_grid(tmp_path):
     recorder.close()
 
 
+def test_box_recording_preserves_exact_transform_and_replays_marking(tmp_path):
+    from box_evidence import box_evidence
+    from geometry_msgs.msg import TransformStamped
+    from saved_map import WORLD_MAP, map_pose
+    calls = []
+    def lookup(target, frame, stamp):
+        calls.append((target, frame, stamp.nanoseconds))
+        tf = TransformStamped()
+        tf.transform.translation.x, tf.transform.translation.y = WORLD_MAP[1:]
+        tf.transform.rotation.z = math.sin(WORLD_MAP[0]/2)
+        tf.transform.rotation.w = math.cos(WORLD_MAP[0]/2)
+        return tf
+    recorder = CostmapRecording(node(), tmp_path, {},
+                                transform_buffer=SimpleNamespace(lookup_transform=lookup))
+    scan = LaserScan()
+    scan.header.frame_id = "base"
+    scan.header.stamp.sec = 2
+    scan.angle_min = math.pi
+    scan.range_min, scan.range_max = .05, 10.
+    scan.ranges = [1.3]
+    recorder.scan(scan)
+    static = OccupancyGrid()
+    static.header.frame_id = "map"
+    static.header.stamp.sec = 2
+    static.info.width, static.info.height, static.info.resolution = 40, 40, .05
+    static.info.origin.position.x, static.info.origin.position.y = map_pose(-2.5, -1.1)[:2]
+    static.info.origin.orientation.w = 1.
+    static.data = [0]*1600
+    for name in ("global_costmap", "local_costmap"):
+        recorder.full(name, copy.deepcopy(static))
+        patch = OccupancyGridUpdate()
+        patch.header = static.header
+        patch.x, patch.y, patch.width, patch.height = 23, 21, 1, 1
+        patch.data = [100]
+        recorder.update(name, patch)
+    recorder.close()
+    result = box_evidence(tmp_path, [static], [
+        {"stamp": [3, 0], "poses": [map_pose(0, 0), map_pose(-1, .95),
+                                    map_pose(-2.4, .95), map_pose(-5, 0)]}])
+    assert result["criteria"] == {
+        "box_marked_both_costmaps": True, "box_absent_static_map": True,
+        "global_plans_avoid_box": True}
+    assert calls == [("map", "base", 2000000000)]
+    assert all(m["published_cost"] == 100 for m in result["marking"].values())
+    static.data[21*40+23] = 100
+    assert not box_evidence(tmp_path, [static], [])["criteria"]["box_absent_static_map"]
+
+
 def test_budget_fails_before_partial_record_or_memory_update(tmp_path):
     latest = {}
     recorder = CostmapRecording(node(), tmp_path, latest, max_bytes=1)

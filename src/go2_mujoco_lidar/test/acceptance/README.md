@@ -144,6 +144,19 @@ FINALIZED 확인이 빠지거나 lifecycle 종료 오류가 있으면 종합 판
 구간의 결과다. `nonfloor_contacts`는 reset을 포함한 전체 실행의 접촉 수이며,
 `commands.csv`는 독립 ROS subscriber가 받은 속도 명령이다.
 
+`--saved-map <H3 YAML> --box-course --world <private MJCF>`는 승인된
+미등록 박스 단일 코스 `(-5,0,0)`를 선택한다. private MJCF에만 고정
+`g03_box`를 중심 `(-1.6,-.1,.3)`, half-size `(.3,.3,.3)`으로 추가한다.
+기본 world와 저장 지도는 바꾸지 않는다. `box_detour`는 연속 GT의
+동→서 slab 횡단과 북 `y>=.73` 또는 남 `y<=-.93`, P14 서향 통과·도달을 요구한다.
+박스 앞 정지·직선 관통은 실패다. 기존 150초·GT .30 m·여유 .10 m·무접촉·
+기립/낙상·ownership·TF·종료 기준도 유지한다.
+`box_evidence`는 기존 CDR full+update를 재구성해 실제 stamp의 기록 TF와
+scan hit에 맞는 양쪽 costmap lethal 100, static free ROI와 이후 global path를 검사한다.
+native `--check-box-geometry`는 DDS/physics step 없이 같은 `-s` world와
+측정 obstacle 목록으로 원점/박스 내부 알려진 pose의 여유·접촉을 확인한다.
+`physics.csv`의 `box_clearance_m`은 매 step 같은 보수적 envelope로 측정한다.
+
 W06 종료 실패의 원인은 하네스가 `ros2 run` parent를 기다리는 동안 observer를
 spin하지 않아 10초 TF cache가 낡아진 것과 parent 종료만 확인해 child를 놓친 것이다.
 W07에서 callback마다 `/proc`를 훑던 감사도 callback 처리를 지연시켰으므로

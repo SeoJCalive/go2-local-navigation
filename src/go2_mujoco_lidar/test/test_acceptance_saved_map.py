@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / "acceptance"))
 from saved_map import (COMMAND_TOPICS, GOALS, WIDE_GOALS, WORLD_MAP, amcl_errors, opening_passages,
                        command_ownership, map_pose, physics_summary)
+from saved_map import BOX_GOALS, box_detour
 
 
 def test_h3_transform_and_goal_order():
@@ -19,6 +20,34 @@ def test_h3_transform_and_goal_order():
     assert math.cos(a)*(x-tx)+math.sin(a)*(y-ty) == pytest.approx(1.5)
     assert -math.sin(a)*(x-tx)+math.cos(a)*(y-ty) == pytest.approx(-1.)
     assert angle == pytest.approx(.3+a)
+
+
+@pytest.mark.parametrize("side,y", [("north", .9), ("south", -1.1)])
+def test_box_detour_and_negative_inputs(side, y):
+    assert BOX_GOALS == [[-5., 0., 0.]]
+    def rows(points):
+        return [dict(sim_time=i, x=x, y=yy) for i, (x, yy) in enumerate(points)]
+    goal = dict(index=1, start_sim_time=0, truth=dict(sim_time=10),
+                status=4, wall_sec=60, position_error_m=.1)
+    positive = rows([(0, 0), (-1, y), (-2.2, y), (-2.8, 0), (-5, 0)])
+    result = box_detour(positive, [goal])
+    assert result["passed"] and result["side"] == side and result["p14"]
+    # Approved negatives use the SAME judge, even with a forged success receipt.
+    assert not box_detour(rows([(0, 0), (-.7, 0), (-.7, 0)]), [goal])["passed"]
+    assert not box_detour(rows([(0, 0), (-5, 0)]), [goal])["passed"]
+    assert not box_detour(positive, [dict(goal, status=6)])["passed"]
+    assert not box_detour(positive, [dict(goal, wall_sec=151)])["passed"]
+    assert not box_detour(positive, [dict(goal, position_error_m=.31)])["passed"]
+    assert not box_detour(positive, [])["passed"]
+
+
+def test_box_hard_region_checks_continuous_paths():
+    from box_evidence import path_hits_box, surface
+    assert path_hits_box([map_pose(0, 0), map_pose(-5, 0)])
+    assert not path_hits_box([map_pose(0, 0), map_pose(-1, .95),
+                              map_pose(-2.4, .95), map_pose(-5, 0)])
+    assert surface(-1.3, -.1)
+    assert not surface(-1.6, -.1)
 
 
 def test_wide_goals_yaws_and_directed_openings():
