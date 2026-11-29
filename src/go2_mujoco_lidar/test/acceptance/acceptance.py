@@ -32,7 +32,7 @@ from tf2_ros import Buffer, TransformListener
 
 from owned_processes import OwnedProcesses, existing_stack, snapshot
 from ament_index_python.packages import get_package_prefix
-from saved_map import (COMMAND_TOPICS, GOALS, WORLD_MAP, amcl_errors,
+from saved_map import (COMMAND_TOPICS, GOALS, WIDE_GOALS, WORLD_MAP, amcl_errors, opening_passages,
                        command_ownership, load_csv, map_pose, physics_summary, truth_tail, attribute_path)
 from safety_stop import SafetyStop, post_stop_summary
 from costmap_recording import CostmapRecording
@@ -56,6 +56,8 @@ def main():
     parser.add_argument("--route", type=Path, default=HERE / "route.json")
     parser.add_argument("--saved-map", type=Path,
                         help="G03: skip mapping/reset; fixed H3 transform and three world goals")
+    parser.add_argument("--wide-course", action="store_true",
+                        help="G03 saved-map: five fixed world goals and directed door passages")
     parser.add_argument("--simulator", type=Path,
                         default=SIM_DEPS / "acceptance-build/acceptance_simulator")
     parser.add_argument("--controller", type=Path, default=CONTROLLER_DIR / "go2_ctrl")
@@ -69,6 +71,8 @@ def main():
                         default=PROJECT / "third_party/tf2/install")
     parser.add_argument("--dds-config", type=Path, default=HERE / "cyclonedds.xml")
     args = parser.parse_args()
+    if args.wide_course and not args.saved_map:
+        parser.error("--wide-course requires --saved-map")
     for executable_path in (args.simulator, args.controller, args.tf_observer):
         if not executable_path.is_file():
             parser.error(f"missing executable: {executable_path}; "
@@ -83,7 +87,9 @@ def main():
             or os.environ.get("ROS_LOCALHOST_ONLY") != "1"
             or os.environ.get("CYCLONEDDS_URI") != config.as_uri()):
         raise ValueError("domain/localhost/DDS environment does not match arguments")
-    goals = GOALS if args.saved_map else json.loads(args.goals.read_text())
+    goals = ([p[:2] for p in WIDE_GOALS] if args.wide_course else GOALS
+             ) if args.saved_map else json.loads(args.goals.read_text())
+    goal_yaws = [p[2] for p in WIDE_GOALS] if args.wide_course else [0.] * len(goals)
     route_points = json.loads(args.route.read_text())
     for points in (goals, route_points):
         if not points or any(len(p) != 2 or not all(math.isfinite(v) for v in p) for p in points):
@@ -104,6 +110,7 @@ def main():
         result["world_map_transform"] = WORLD_MAP
         result["mode"] = "saved-map-headless"
         result["criteria_version"] = 3
+        result["wide_course"] = args.wide_course
         progress("시작 v3 headless 저장 지도 Nav2 단일 실행")
     result["paths"] = {
         name: str(getattr(args, name).resolve()) for name in (
@@ -356,8 +363,9 @@ def main():
             goal.pose.header.frame_id = "map"
             goal.pose.header.stamp = node.get_clock().now().to_msg()
             goal.pose.pose.position.x, goal.pose.pose.position.y = gx, gy
-            goal.pose.pose.orientation.z = math.sin(angle/2)
-            goal.pose.pose.orientation.w = math.cos(angle/2)
+            goal_angle = angle + goal_yaws[index-1]
+            goal.pose.pose.orientation.z = math.sin(goal_angle/2)
+            goal.pose.pose.orientation.w = math.cos(goal_angle/2)
             started = time.monotonic()
             start_sim_time = truth()["sim_time"]
             window = {"id": str(index), "kind": "positive", "map_goal": [gx, gy],
@@ -369,6 +377,8 @@ def main():
             until(future.done, 10, [sim, ctrl, bridge, localization])
             handle = future.result()
             row = {"index":index, "world_goal":[x,y], "map_goal":[gx,gy], "accepted":handle.accepted}
+            row["world_yaw"] = goal_yaws[index-1]
+            row["map_yaw"] = goal_angle
             if handle.accepted:
                 response = handle.get_result_async()
                 try:
@@ -563,7 +573,7 @@ def main():
                 "safety_stop": cancellation_complete and all(
                     r["post_stop"]["passed"] for r in result.get("safety_stops", [])),
                 "path_attribution": result["path_attribution"]["passed"],
-                "goal_time": len(result["goals"]) == 3 and all(
+                "goal_time": len(result["goals"]) == len(goals) and all(
                     row["wall_sec"] <= 150 for row in result["goals"]),
                 "zero_falls": bool(result.get("standup", {}).get("completed"))
                               and not result["standup"]["timed_out"]
@@ -577,6 +587,10 @@ def main():
                     e["xy_error_m"] is not None for e in errors)
                     and bool(commands) and (output / "planned_paths.jsonl").stat().st_size > 0,
             })
+            if args.wide_course:
+                result["opening_passages"] = opening_passages(
+                    load_csv(output / "truth.csv"), result["goals"])
+                result["criteria"]["opening_passages"] = result["opening_passages"]["passed"]
         result["passed"] = not result.get("failure") and all(result["criteria"].values())
         checkpoint()
         progress("종료 정리 판정=" + ("PASS" if result["passed"] else "FAIL")

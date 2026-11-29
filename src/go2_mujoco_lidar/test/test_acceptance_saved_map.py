@@ -7,7 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent / "acceptance"))
-from saved_map import (COMMAND_TOPICS, GOALS, WORLD_MAP, amcl_errors,
+from saved_map import (COMMAND_TOPICS, GOALS, WIDE_GOALS, WORLD_MAP, amcl_errors, opening_passages,
                        command_ownership, map_pose, physics_summary)
 
 
@@ -19,6 +19,28 @@ def test_h3_transform_and_goal_order():
     assert math.cos(a)*(x-tx)+math.sin(a)*(y-ty) == pytest.approx(1.5)
     assert -math.sin(a)*(x-tx)+math.cos(a)*(y-ty) == pytest.approx(-1.)
     assert angle == pytest.approx(.3+a)
+
+
+def test_wide_goals_yaws_and_directed_openings():
+    assert WIDE_GOALS == [[-5., 0., 0.], [-.2, 4., -math.pi/2],
+                          [-.4, -.8, 0.], [4.3, -.3, math.pi], [0., 0., 0.]]
+    points = [(0, 0), (-5, 0), (-2, 0), (-.2, 4), (-.4, -.8), (4.3, -.3), (0, 0)]
+    truth = [dict(sim_time=i, x=x, y=y) for i, (x, y) in enumerate(points)]
+    goals = [dict(index=i, start_sim_time=a, truth=dict(sim_time=b))
+             for i, (a, b) in enumerate([(0, 1), (1, 3), (3, 4), (4, 5), (5, 6)], 1)]
+    result = opening_passages(truth, goals)
+    assert result["passed"]
+    assert [e["opening"] for e in result["events"]] == ["P14", "P14", "P11", "P11", "P17", "P17"]
+    assert not opening_passages(truth, goals[:-1])["passed"]
+    # Wrong door span, direction/order, and a touch without crossing must fail.
+    outside = [dict(row, y=2.) if i in (0, 1, 2) else row for i, row in enumerate(truth)]
+    assert not opening_passages(outside, goals)["passed"]
+    assert not opening_passages(list(reversed(truth)), goals)["passed"]
+    touching = [dict(sim_time=0, x=-3.2, y=0), dict(sim_time=1, x=-3., y=0)]
+    assert not opening_passages(touching, goals[:1])["events"]
+    assert not opening_passages(list(reversed(touching)), goals[:1])["events"]
+    on_plane = truth[:1] + [dict(sim_time=.5, x=-3.2, y=0)] + truth[1:]
+    assert opening_passages(on_plane, goals)["passed"]
 
 
 def test_amcl_uses_equal_stamp_interpolated_gt_in_map():

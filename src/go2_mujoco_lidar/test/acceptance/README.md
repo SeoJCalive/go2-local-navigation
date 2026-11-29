@@ -115,6 +115,14 @@ Domain 0과 병렬 진단용 Domain 42는 거부한다. simulator·RL은 ROS lib
 RL 설정의 3초 기립과 joystick pulse는 simulation-time 조건으로 기다린다.
 action/lifecycle/route/TF/입력 복구는 해당 event와 bounded wall timeout으로 기다린다.
 
+저장 지도 G03는 `--saved-map <H3 YAML>`로 기존 세 목표를 실행한다.
+`--wide-course`를 함께 주면 world `(x,y,yaw)` 다섯 목표
+`(-5,0,0) → (-.2,4,-π/2) → (-.4,-.8,0) → (4.3,-.3,π) → (0,0,0)`를 선택한다.
+기존 v3와 main 추가 기준을 유지하며 목표별 150초·GT 오차 .30 m를 적용한다.
+독립 GT가 유한 문 단면을 지나는 방향과 목표 구간별 순서를
+`P14 서향 → P14 동향/P11 북향 → P11 남향 → P17 동향 → P17 서향`으로 검사한다.
+world yaw에 H3 변환 yaw를 더해 action에 보낸다. 별도 terminal yaw 오차 기준은 추가하지 않는다.
+
 기본 `route.json`은 북쪽·남쪽·동쪽·서쪽을 왕복하는 원래 13점 coverage다.
 동쪽 세 점만 `(5,-0.4) → (6.7,-0.4) → (5,-0.4)`로 옮겨 island를 피한다.
 중앙 8점 비교는 `--route "$A/route_central8.json"`으로 선택한다.
