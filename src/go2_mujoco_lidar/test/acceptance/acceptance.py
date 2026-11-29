@@ -40,6 +40,7 @@ from narrow_passage import (GOAL_SPECS, SafetyReader, negative_outcome,
                             passage_coverage, recoveries, verdict_physics)
 from safety_stop import SafetyStop, post_stop_summary
 from kinematic_probe import CASES, WALL_CASES, WALL_GEOM, KinematicProbe, summarize
+from costmap_recording import CostmapRecording
 
 PROJECT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parent
@@ -201,11 +202,7 @@ def main():
         node.create_subscription(PolygonStamped, "/global_costmap/published_footprint",
                                  lambda m: footprints.append(m), 10),
     ]
-    for name in ("global_costmap", "local_costmap"):
-        subscriptions.append(node.create_subscription(
-            OccupancyGrid, f"/{name}/costmap",
-            lambda m, key=name: costmaps.update({key: m}),
-            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)))
+    recording = CostmapRecording(node, output, costmaps)
 
     def checkpoint():
         (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -712,6 +709,7 @@ def main():
             line for line in shutdown_log.splitlines() if "MANAGED_SHUTDOWN_FAILED" in line]
         result["samples"] = {key:len(value) for key,value in samples.items()}
         planned_paths.close()
+        result["costmap_scan_recording"] = recording.close()
         result["criteria"] = {
             "mapping": bool(result.get("route_completed")),
             "mapping_no_stalls": result.get("mapping_stalls") == 0,

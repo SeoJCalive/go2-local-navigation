@@ -225,6 +225,51 @@ build/go2_mujoco_lidar/planar_selection_broken_input \
   --gtest_filter=PlanarSelection.ChoosesClosestElevationAndFirstTie
 ```
 
+## scan·costmap 기록과 정지 장애물 회귀
+
+`acceptance.py`는 `/scan`, global/local `costmap`과 `costmap_updates`를
+`costmap_scan.cdr.jsonl`에 원본 ROS CDR bytes(base64)로 함께 기록한다.
+각 행의 sequence, type, topic, 원본 header, steady/sim 수신 시각을 보존한다.
+`rclpy.serialization.deserialize_message`로 복원하고 첫 full grid 뒤의
+update rectangle을 `costmap_recording.apply_update`로 순서대로 적용한다.
+rolling origin·크기 변경은 새 full grid로 교체한다. 실제 진단 snapshot도
+이 재구성된 최신 grid를 사용한다.
+
+Humble 1.1.20의 update header stamp는 0이다. 수신 순서의 published grid를
+재구성하는 자료이며 publisher 내부의 갱신 시각·원자적 planner 배열을 뜻하지
+않는다. 최초 full 전의 update도 보존하지만 그 prefix는 baseline이 없다.
+full QoS depth 1, update depth 100, scan sensor QoS를 사용한다.
+디스크 상한은 한 실행당 512 MiB이고 상한 전에 완전한 행까지만 기록한 뒤
+실행을 실패시킨다. 회전 삭제로 재구성 사슬을 잃지 않는다. 메모리에는 최신
+scan과 각 grid만 둔다. 무손실 CDR 저장은 수신한 메시지에 대한 것이며 DDS의
+best-effort scan 전달이나 서로 다른 topic의 발행 순서를 보증하지 않는다.
+
+`costmap_probe.py`는 simulation 전용 정지 회귀다. 기존 RL/FIFO 기립 뒤
+kinematic base를 고정하고 sensor bringup과 실제 controller-owned local
+costmap만 시작한다. bridge·goal client·Twist publisher를 만들지 않는다.
+원래 world의 `pillar_central` 반환과 lethal cell을 독립 cylinder geometry로
+대조하고 빈 영역·자기 footprint의 비용, scan의 지면·자기 반환을 검사한다.
+실제 `ros2 param get` 출력, exact-stamp TF를 적용한 scan points, full+updates,
+native GetCostmap 응답을 저장한다. 기존 G03/G04 판정 기준은 변경하지 않는다.
+
+위 build/Domain/DDS 환경과 현 source의 별도 native build를 사용한다.
+`RL_ROOT`는 원래 object·config·policy가 준비된 형제 저장소다.
+
+```bash
+cmake -S "$A" -B runs/costmap-native \
+  -DRL_ROOT="$PWD/../go2_rl_locomotion_baseline" \
+  -DSDK_ROOT="$SIM_DEPS/unitree_sdk2"
+cmake --build runs/costmap-native -j2
+timeout --signal=TERM --kill-after=60 300 python3 -u "$A/costmap_probe.py" \
+  --output "$PWD/runs/costmap-stationary-01" \
+  --simulator "$PWD/runs/costmap-native/acceptance_simulator" \
+  --controller "$PWD/runs/costmap-native/rlroot/deploy/robots/go2/build/go2_ctrl" \
+  --controller-cwd "$PWD/runs/costmap-native/rlroot/deploy/robots/go2/build" \
+  --world "$PWD/../go2_nav2_mujoco_bridge/worlds/go2_complex_indoor.xml" \
+  --tf2-prefix "$PWD/third_party/tf2/install" \
+  --progress-log "$PWD/runs/costmap-progress.log"
+```
+
 ## G03 저장 지도 v2
 
 `--saved-map <H3 wall-19.yaml>`은 mapping·reset을 생략하고 고정 H3 변환과
