@@ -52,7 +52,7 @@ sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
   git ca-certificates curl cmake make g++ \
   libyaml-cpp-dev libspdlog-dev libboost-program-options-dev \
-  libglfw3-dev libeigen3-dev libfmt-dev
+  libglfw3-dev libeigen3-dev libfmt-dev python3-dev python3-numpy
 ```
 
 ROS overlay를 source하지 않은 셸에서 프로젝트 루트를 기준으로 실행한다.

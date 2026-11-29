@@ -98,7 +98,8 @@ int main(int argc, char **argv)
     progress.open(args["progress-log"].as<std::string>(), std::ios::app);
     physics.open(output / "physics.csv");
     physics << "sim_time,x,y,z,min_clearance_m,robot_geom,world_geom,fall,roll,pitch,"
-               "world_geom_name,wall_geom,wall_signed_distance_m,kinematic_blocked\n"
+               "world_geom_name,wall_geom,wall_signed_distance_m,kinematic_blocked,"
+               "wall_native_distance_m,wall_sampled_distance_m,wall_distance_bound_m\n"
             << std::setprecision(17);
     for (int g = 0; g < model->ngeom; ++g) {
       if (!model->geom_contype[g] && !model->geom_conaffinity[g]) continue;
@@ -111,6 +112,8 @@ int main(int argc, char **argv)
     }
     if (obstacles.empty() || robot_geoms.empty())
       throw std::runtime_error("G03 collision envelope geometry missing");
+    if (validation_wall >= 0)
+      robotSignedDistance(model, data, validation_wall, robot_geoms);
   }
   {
     Go2Bridge bridge(model, data);
@@ -205,14 +208,22 @@ int main(int argc, char **argv)
           standup_recorded = true;
         }
         double wall_distance = std::numeric_limits<double>::infinity();
-        if (validation_wall >= 0)
-          wall_distance = robotSignedDistance(model, data, validation_wall, robot_geoms);
+        double wall_native = std::numeric_limits<double>::infinity();
+        double wall_sampled = wall_distance, wall_bound = 0.;
+        if (validation_wall >= 0) {
+          wall_distance = robotSignedDistance(model, data, validation_wall, robot_geoms,
+                                              nullptr, &wall_sampled, &wall_bound);
+          for (int r : robot_geoms)
+            wall_native = std::min(wall_native,
+              mj_geomDistance(model, data, validation_wall, r, 100., nullptr));
+        }
         physics << data->time << ',' << data->qpos[0] << ',' << data->qpos[1] << ','
                 << data->qpos[2] << ',' << minimum << ',' << nearest_robot << ','
                 << nearest_world << ',' << fall << ',' << roll << ',' << pitch << ','
                 << mj_id2name(model, mjOBJ_GEOM, nearest_world) << ','
                 << (validation_wall >= 0 ? mj_id2name(model, mjOBJ_GEOM, validation_wall) : "")
-                << ',' << wall_distance << ',' << (kinematic && kinematic->blocked) << '\n';
+                << ',' << wall_distance << ',' << (kinematic && kinematic->blocked)
+                << ',' << wall_native << ',' << wall_sampled << ',' << wall_bound << '\n';
         if (fall && !fall_alert) {
           progress << progress_prefix << "경보 낙상 sim=" << data->time << std::endl;
           fall_alert = true;

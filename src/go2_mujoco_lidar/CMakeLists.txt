@@ -89,11 +89,16 @@ if(BUILD_TESTING)
   add_test(NAME acceptance_kinematic_test COMMAND acceptance_kinematic_test)
   configure_file(test/acceptance/distance_fixture.xml.in
     "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml" @ONLY)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
   add_executable(acceptance_distance_test test/acceptance/distance_test.cpp)
+  target_compile_definitions(acceptance_distance_test PRIVATE
+    GO2_SDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/acceptance")
   target_include_directories(acceptance_distance_test PRIVATE "${MUJOCO_INCLUDE_DIR}")
-  target_link_libraries(acceptance_distance_test "${MUJOCO_LIBRARY}")
+  target_link_libraries(acceptance_distance_test "${MUJOCO_LIBRARY}" Python3::Python)
   add_test(NAME acceptance_distance_test COMMAND acceptance_distance_test
     "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml")
+  add_test(NAME acceptance_sdf_test COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/acceptance/test_signed_distance.py")
   ament_add_gtest(wall_hug_clearance_test test/test_wall_hug_clearance.cpp)
   target_include_directories(wall_hug_clearance_test PRIVATE test "${MUJOCO_INCLUDE_DIR}")
   target_link_libraries(wall_hug_clearance_test "${MUJOCO_LIBRARY}")

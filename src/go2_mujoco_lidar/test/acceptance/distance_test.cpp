@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <chrono>
 #include <vector>
 
 int main(int argc, char** argv)
@@ -39,7 +40,8 @@ int main(int argc, char** argv)
   const double foot_y = d->geom_xpos[3*front_foot+1]-d->qpos[1];
   const double foot_radius = m->geom_size[3*front_foot];
   bool passed = true;
-  constexpr double tolerance = 1e-5;  // 10 micrometres, far below the .02 m case.
+  double maximum_query_ms = 0.;
+  const double tolerance = distanceBound+1e-6;
   for (int arrangement = 0; arrangement < 3; ++arrangement) {
     const char* name = arrangement == 0 ? "south_band_mid" : "pillar_central";
     const int target = mj_name2id(m, mjOBJ_GEOM, name);
@@ -69,7 +71,13 @@ int main(int argc, char** argv)
       const int flags = m->opt.disableflags;
       int nearest = -1;
       const double measured = robotSignedDistance(m, d, target, robots, &nearest);
-      bool ok = std::isfinite(measured) && std::abs(measured-expected) <= tolerance;
+      const auto started = std::chrono::steady_clock::now();
+      for (int i = 0; i < 50; ++i) robotSignedDistance(m,d,target,robots);
+      const double query_ms = std::chrono::duration<double,std::milli>(
+        std::chrono::steady_clock::now()-started).count()/50.;
+      maximum_query_ms = std::max(maximum_query_ms, query_ms);
+      bool ok = std::isfinite(measured) && std::abs(measured-expected) <= tolerance
+                && measured <= expected+1e-6;
       ok &= m->opt.disableflags == flags;
       // The wall cases deliberately make a calf/foot sphere, rather than the
       // trunk, the closest collision geom. All four signed gaps cover it.
@@ -81,7 +89,8 @@ int main(int argc, char** argv)
                 << " expected=" << expected << " measured=" << measured
                 << " nearest=" << nearest << " body=" << mj_id2name(m,mjOBJ_BODY,m->geom_bodyid[nearest])
                 << " type=" << types[m->geom_type[nearest]]
-                << " tolerance=" << tolerance << ' ' << (ok ? "PASS" : "FAIL") << '\n';
+                << " tolerance=" << tolerance << " mean_query_ms=" << query_ms
+                << ' ' << (ok ? "PASS" : "FAIL") << '\n';
       if (!ok)
         for (int r : robots) {
           const double gap = signedGeomDistance(m, d, target, r);
@@ -93,6 +102,49 @@ int main(int argc, char** argv)
         }
     }
   }
+  // Explicit regressions for the pair types that returned native zero on x86.
+  // Orient the chosen real geom vertically, then translate its freejoint only.
+  for (int kind : {mjGEOM_CYLINDER, mjGEOM_BOX}) {
+    const int target = mj_name2id(m, mjOBJ_GEOM, "pillar_central");
+    int robot = -1;
+    for (int r : robots) {
+      const std::string body = mj_id2name(m, mjOBJ_BODY, m->geom_bodyid[r]);
+      if (m->geom_type[r] == kind &&
+          body == (kind == mjGEOM_BOX ? "base_link" : "FR_calf")) {robot = r; break;}
+    }
+    if (robot < 0) return 2;
+    mj_resetData(m,d);
+    mj_forward(m,d);
+    double quat[4], inverse[4];
+    mju_mat2Quat(quat,d->geom_xmat+9*robot);
+    mju_negQuat(inverse,quat);
+    mju_copy(d->qpos+3,inverse,4);
+    mj_forward(m,d);
+    const double expected = kind == mjGEOM_BOX ? .30 : .02;
+    const double extent = m->geom_size[3*robot];
+    const double desired[] = {d->geom_xpos[3*target]+m->geom_size[3*target]+extent+expected,
+                              d->geom_xpos[3*target+1], d->geom_xpos[3*target+2]};
+    for (int k = 0; k < 3; ++k)
+      d->qpos[k] += desired[k]-d->geom_xpos[3*robot+k];
+    mj_forward(m,d);
+    const double measured = signedGeomDistance(m,d,target,robot);
+    const bool ok = std::isfinite(measured) && std::abs(measured-expected) <= tolerance
+                    && measured <= expected+1e-6;
+    passed &= ok;
+    std::cout << "pillar_" << (kind == mjGEOM_BOX ? "trunk" : "cylinder_leg")
+              << " expected=" << expected << " measured=" << measured
+              << " bound=" << distanceBound << ' ' << (ok ? "PASS" : "FAIL") << '\n';
+  }
+  // Measure the complete same C++ -> NumPy runtime call, including transfer and
+  // all 23 geoms. Caches are warm as they will be after startup.
+  const int wall = mj_name2id(m,mjOBJ_GEOM,"south_band_mid");
+  const auto started = std::chrono::steady_clock::now();
+  for (int i = 0; i < 200; ++i) robotSignedDistance(m,d,wall,robots);
+  const double ms = std::chrono::duration<double,std::milli>(
+    std::chrono::steady_clock::now()-started).count()/200.;
+  std::cout << "RUNTIME h=" << distanceSpacing << " bound=" << distanceBound
+            << " mean_ms=" << ms << " known_cases_max_mean_ms=" << maximum_query_ms
+            << " instrument_period_ms=" << m->opt.timestep*1000 << '\n';
   // Unsupported collision types must fail rather than vanish from the min.
   const int robot = robots.front(), saved_type = m->geom_type[robot];
   m->geom_type[robot] = mjGEOM_HFIELD;

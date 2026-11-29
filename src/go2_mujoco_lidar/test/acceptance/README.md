@@ -23,19 +23,41 @@ fresh 세션을 사용한다. 하나라도 FAIL이면 G04-K를 실행하지 않�
 `acceptance_distance_test <MJCF>`는 실제 Go2 collision model의 freejoint만
 배치하여 `south_band_mid`와 `pillar_central`에서 `.30/.10/.02/-.01 m`를
 검사한다. 벽·기둥에서 다리/발이 최근접인 8개와 기둥에서 base sphere가 최근접인
-4개를 포함한다. 허용 오차는 `1e-5 m`이며 관절·physics·DDS·ROS를 실행하지 않는다.
+4개와 기둥-cylinder 다리 `.02 m`, 기둥-box trunk `.30 m` 두 pair를 포함한다.
+허용 오차는 아래 표본 bound에 `1e-6 m`를 더한 값이며 physics·DDS·ROS를 실행하지 않는다.
 CTest는 pinned Go2 MJCF와 실제 검증 world의 두 장애물을 포함하는 fixture를
 사용하고, AGX에서는 실제 `go2_complex_indoor.xml`도 직접 검사한다.
 
-MuJoCo 3.3.6 native GJK의 box-box 경로에서 실제 양의 간격을 0으로 반환하는
-표본을 재현했다. `signed_distance.hpp`는 box-box에 MuJoCo의 전용 box solver를
-사용하고 다른 primitive pair는 native CCD를 유지한다. query용 model view만
-변경하므로 원래 physics의 solver flag·contact·kinematic latch는 변하지 않는다.
+MuJoCo 3.3.6 native 거리의 영값 결함은 ARM과 x86에서 다른 pair에 나타났다.
+`signed_distance.py` 하나가 NumPy로 계산하며 `signed_distance.hpp`는 CPython
+전달 shim이다. CPython development library와 NumPy가 필요하다.
+장애물 box와 finite cylinder의 정확한 SDF를 `mj_forward`의 world 위치·회전으로
+평가한다. sphere는 `SDF(center)-radius`, robot box·cylinder는 면·모서리·cap·
+측면 표본의 최솟값이다. 중심·축과 장애물 중심의 robot 내부 투영점도 포함해
+장애물이 robot geom 안에 포함된 경우에도 침투 부호를 놓치지 않는다.
+원래 physics의 solver flag·contact·kinematic latch는 변하지 않는다.
 거리 대상은 collision-enabled nonworld geom 전체이며 다리도 포함한다.
 실제 모델은 box 5개·cylinder 13개·sphere 5개다. non-box도 동일한 min에
-포함하며 convex collision 이외의 미지원 유형은 예외로 중단한다. mesh는 MuJoCo의
-collision convex-hull 의미로 계산하며, 현재 모델의 collision mesh는 없다.
+포함하며 robot sphere·box·cylinder와 obstacle box·cylinder 이외에는 예외로 중단한다.
 입력 pose와 내부 `geom_xpos`·`geom_xmat`은 world 좌표, 출력은 m 단위다.
+
+표면 grid 간격은 `h=.0042 m`, covering radius는 `h*sqrt(2)/2 =
+.0029698484809835 m`다. box face의 사각 cell, cylinder를 펼친 측면 cell과
+cap의 radial/arc cell에서 각 방향 간격이 h 이하이며 SDF의 1-Lipschitz 성질로
+실제 표면 최소값은 `sampled_min-bound` 이상이다. 추가 내부 표본은 이 하한을
+더 낮출 수 있다. sphere의 sampling bound는 0이다.
+`wall_signed_distance_m`에 pair별 `sampled_min-bound`의 최소값을 기록해 기존
+gate가 보수적 거리를 사용한다. native 값은 `wall_native_distance_m` 교차 확인
+필드에만 남기며 `wall_sampled_distance_m`·`wall_distance_bound_m`도 함께 기록한다.
+bounding sphere와 obstacle frame AABB의 SDF 하한은 개선 불가능한 pair만
+가지치기하며 거리값을 대체하지 않는다. SDF가 local 각 좌표의 절댓값에 대해
+단조 증가하므로 AABB 안의 최소 절댓값 좌표를 평가한 값은 모든 표본의 하한이다.
+sample 생성과 Python 초기화는 physics loop 전에 수행한다.
+1 mm bound의 `h=.0014 m`는 AGX trunk 표면 단독 계산이 평균 11.09 ms로
+2 ms 계측 주기를 넘어서므로 3 mm 이하 bound를 선택했다. 회귀 executable은
+C++ 전달을 포함한 23개 geom query의 실제 평균 실행 시간도 출력한다.
+`test_signed_distance.py`는 box의 내부·면·edge·corner, cylinder의 내부·측면·
+cap·rim을 손계산한 점으로 검사하며 world 회전·장애물 내부 포함도 검사한다.
 
 ### 2026-11-29 LiDAR 자기 검증 계측 수정
 
