@@ -9,6 +9,7 @@
 #include "simulation_step.hpp"
 #include "posture.hpp"
 #include "kinematic.hpp"
+#include "signed_distance.hpp"
 #include "../wall_hug/clearance_2d.h"
 
 #include <boost/program_options.hpp>
@@ -205,9 +206,7 @@ int main(int argc, char **argv)
         }
         double wall_distance = std::numeric_limits<double>::infinity();
         if (validation_wall >= 0)
-          for (int r : robot_geoms)
-            wall_distance = std::min(wall_distance,
-              mj_geomDistance(model, data, validation_wall, r, 100., nullptr));
+          wall_distance = robotSignedDistance(model, data, validation_wall, robot_geoms);
         physics << data->time << ',' << data->qpos[0] << ',' << data->qpos[1] << ','
                 << data->qpos[2] << ',' << minimum << ',' << nearest_robot << ','
                 << nearest_world << ',' << fall << ',' << roll << ',' << pitch << ','

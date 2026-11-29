@@ -37,6 +37,16 @@ target_link_directories(acceptance_kinematic_test PRIVATE "${MJ}/lib")
 target_link_libraries(acceptance_kinematic_test PRIVATE mujoco)
 set_target_properties(acceptance_kinematic_test PROPERTIES BUILD_RPATH "${MJ}/lib")
 add_test(NAME acceptance_kinematic_test COMMAND acceptance_kinematic_test)
+set(GO2_XML "${SIM}/unitree_robots/go2/go2.xml")
+set(GO2_ASSETS "${SIM}/unitree_robots/go2/assets")
+configure_file(distance_fixture.xml.in "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml" @ONLY)
+add_executable(acceptance_distance_test distance_test.cpp)
+target_include_directories(acceptance_distance_test PRIVATE "${MJ}/include")
+target_link_directories(acceptance_distance_test PRIVATE "${MJ}/lib")
+target_link_libraries(acceptance_distance_test PRIVATE mujoco)
+set_target_properties(acceptance_distance_test PROPERTIES BUILD_RPATH "${MJ}/lib")
+add_test(NAME acceptance_distance_test COMMAND acceptance_distance_test
+  "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml")
 add_executable(acceptance_controller
   rl_discovery.cpp "${RL}/build/CMakeFiles/go2_ctrl.dir/main.cpp.o")
 target_include_directories(acceptance_controller PRIVATE "${SDK_ROOT}/include"

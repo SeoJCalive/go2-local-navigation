@@ -1,0 +1,10 @@
+<mujoco model="go2_signed_distance_offline">
+  <!-- Real pinned Go2 collision model; two obstacles copied from the validation
+       world. CMake resolves assets; no simulator, controller or ROS is started. -->
+  <include file="@GO2_XML@" />
+  <compiler meshdir="@GO2_ASSETS@" />
+  <worldbody>
+    <geom name="south_band_mid" type="box" pos="-1.65 -2.40 0.75" size="2.45 0.06 0.75" />
+    <geom name="pillar_central" type="cylinder" pos="1.45 1.05 0.75" size="0.30 0.75" />
+  </worldbody>
+</mujoco>

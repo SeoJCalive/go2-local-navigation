@@ -18,6 +18,25 @@ fresh 세션을 사용한다. 하나라도 FAIL이면 G04-K를 실행하지 않�
 
 ## G03 저장 지도 진입점
 
+### 2026-11-29 signed-distance 오프라인 회귀
+
+`acceptance_distance_test <MJCF>`는 실제 Go2 collision model의 freejoint만
+배치하여 `south_band_mid`와 `pillar_central`에서 `.30/.10/.02/-.01 m`를
+검사한다. 벽·기둥에서 다리/발이 최근접인 8개와 기둥에서 base sphere가 최근접인
+4개를 포함한다. 허용 오차는 `1e-5 m`이며 관절·physics·DDS·ROS를 실행하지 않는다.
+CTest는 pinned Go2 MJCF와 실제 검증 world의 두 장애물을 포함하는 fixture를
+사용하고, AGX에서는 실제 `go2_complex_indoor.xml`도 직접 검사한다.
+
+MuJoCo 3.3.6 native GJK의 box-box 경로에서 실제 양의 간격을 0으로 반환하는
+표본을 재현했다. `signed_distance.hpp`는 box-box에 MuJoCo의 전용 box solver를
+사용하고 다른 primitive pair는 native CCD를 유지한다. query용 model view만
+변경하므로 원래 physics의 solver flag·contact·kinematic latch는 변하지 않는다.
+거리 대상은 collision-enabled nonworld geom 전체이며 다리도 포함한다.
+실제 모델은 box 5개·cylinder 13개·sphere 5개다. non-box도 동일한 min에
+포함하며 convex collision 이외의 미지원 유형은 예외로 중단한다. mesh는 MuJoCo의
+collision convex-hull 의미로 계산하며, 현재 모델의 collision mesh는 없다.
+입력 pose와 내부 `geom_xpos`·`geom_xmat`은 world 좌표, 출력은 m 단위다.
+
 ### 2026-11-29 LiDAR 자기 검증 계측 수정
 
 raw cloud를 같은 stamp의 TF로 world에 옮긴 뒤 base 축 footprint half-box

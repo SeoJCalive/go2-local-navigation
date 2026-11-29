@@ -87,6 +87,13 @@ if(BUILD_TESTING)
   target_include_directories(acceptance_kinematic_test PRIVATE "${MUJOCO_INCLUDE_DIR}")
   target_link_libraries(acceptance_kinematic_test "${MUJOCO_LIBRARY}")
   add_test(NAME acceptance_kinematic_test COMMAND acceptance_kinematic_test)
+  configure_file(test/acceptance/distance_fixture.xml.in
+    "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml" @ONLY)
+  add_executable(acceptance_distance_test test/acceptance/distance_test.cpp)
+  target_include_directories(acceptance_distance_test PRIVATE "${MUJOCO_INCLUDE_DIR}")
+  target_link_libraries(acceptance_distance_test "${MUJOCO_LIBRARY}")
+  add_test(NAME acceptance_distance_test COMMAND acceptance_distance_test
+    "${CMAKE_CURRENT_BINARY_DIR}/distance_fixture.xml")
   ament_add_gtest(wall_hug_clearance_test test/test_wall_hug_clearance.cpp)
   target_include_directories(wall_hug_clearance_test PRIVATE test "${MUJOCO_INCLUDE_DIR}")
   target_link_libraries(wall_hug_clearance_test "${MUJOCO_LIBRARY}")
