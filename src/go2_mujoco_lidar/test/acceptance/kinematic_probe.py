@@ -7,7 +7,9 @@ import xml.etree.ElementTree as ET
 
 CASES = {f"vx{int(v*100):02}": (v, 0., 0.) for v in (.05, .1, .2, .3)}
 CASES.update({f"wz{int(v*100):02}": (0., 0., v) for v in (.05, .1, .2, .4)})
-CASES.update(arc=(.1, .05, .2), wall=(0., .2, 0.))
+CASES.update(arc=(.1, .05, .2), wall=(0., -.2, 0.), wall_oblique=(.05, -.2, 0.))
+WALL_CASES = ("wall", "wall_oblique")
+WALL_GEOM = "south_band_mid"  # Partition bounding P06 near S09, north surface y=-2.34.
 
 # Instrument tolerances: noiseless raycast, half of the 0.05 m map cell.
 WALL_RESIDUAL_M = .025
@@ -117,11 +119,13 @@ class KinematicProbe:
             {"gid": bytes(e.endpoint_gid).hex(), "node": e.node_name}
             for e in self.node.get_publishers_info_by_topic("/go2_nav2/shadow_cmd_vel")
             if e.node_name == self.node.get_name()]
-        if case == "wall":
-            # Position in front of the north partition in the unchanged world.
-            self.command((.2, 0., 0.))
+        if case in WALL_CASES:
+            # Move west of the central pillar, then approach the south partition.
+            self.command((-.2, 0., 0.))
             advance(5.)
             self.command(CASES[case])
+            self.receipt["approach_start"] = truth()["sim_time"]
+            self.receipt["wall_geom"] = WALL_GEOM
             limit = truth()["sim_time"]+20.
             def detected():
                 alert = safety.poll()
@@ -257,16 +261,44 @@ class KinematicProbe:
         return abs(math.sqrt(sum(max(v, 0.)**2 for v in q))+min(max(q), 0.))
 
 
-def summarize(receipt, rows):
+def wall_summary(receipt, physics, contacts):
+    detection = receipt.get("wall_detection", {}).get("first_native_row", {})
+    frames = [r for r in physics
+              if float(r["sim_time"]) >= receipt.get("approach_start", math.inf)]
+    if not frames or not detection:
+        return {"passed": False, "missing": "wall frames/detection"}
+    minimum = min(float(r["wall_signed_distance_m"]) for r in frames)
+    target = all(r["wall_geom"] == WALL_GEOM for r in frames)
+    detected_target = detection.get("world_geom_name") == WALL_GEOM
+    events = [r for r in contacts if r["world_geom"] == WALL_GEOM]
+    penetrations = [r for r in events if float(r["distance"]) < 0.]
+    latch = all(any(float(p["sim_time"]) >= float(c["sim_time"])
+                    and p["kinematic_blocked"] == "1" for p in frames)
+                for c in penetrations)
+    clearance = float(detection["min_clearance_m"])
+    travel = max(math.hypot(float(r["x"])-float(detection["x"]),
+                            float(r["y"])-float(detection["y"]))
+                 for r in frames if float(r["sim_time"]) >= float(detection["sim_time"]))
+    return {"geom_name": WALL_GEOM, "detected_geom_name": detection.get("world_geom_name"),
+            "min_signed_distance_m": minimum, "detection_clearance_m": clearance,
+            "post_detection_travel_m": travel, "travel_bound_m": .10,
+            "contact_events": len(events), "penetration_events": len(penetrations),
+            "contact_latch_consistent": latch,
+            "latch_observed": any(r["kinematic_blocked"] == "1" for r in frames),
+            "passed": target and detected_target and math.isfinite(minimum) and minimum > 0.
+                      and clearance <= .10 and travel <= .10 and latch}
+
+
+def summarize(receipt, rows, physics=(), contacts=()):
     case = receipt.get("case")
     if case not in CASES or "zero_end" not in receipt:
         return {"passed": False, "missing": "incomplete probe"}
     receipt["zero"] = zero_drift(rows, receipt["zero_start"], receipt["zero_end"])
-    if case != "wall":
+    if case not in WALL_CASES:
         receipt["tracking"] = tracking(rows, CASES[case], receipt["motion_end"]-4.,
                                        receipt["motion_end"])
     else:
-        receipt["tracking"] = {"passed": bool(receipt.get("wall_detection"))}
+        receipt["tracking"] = wall_summary(receipt, physics, contacts)
     receipt["passed"] = all(receipt.get(k, {}).get("passed", False)
                             for k in ("zero", "tracking", "sensors"))
     return receipt

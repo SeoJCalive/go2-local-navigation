@@ -39,11 +39,14 @@ int main(int argc, char **argv)
     ("fifo", po::value<std::string>()->required())
     ("output", po::value<std::string>()->required())
     ("base-mode", po::value<std::string>()->default_value("rl"))
+    ("validation-wall-geom", po::value<std::string>())
+    ("progress-prefix", po::value<std::string>()->default_value("G03/"))
     ("progress-log", po::value<std::string>());
   po::variables_map args;
   po::store(po::parse_command_line(argc, argv, options), args);
   po::notify(args);
   const auto base_mode = args["base-mode"].as<std::string>();
+  const auto progress_prefix = args["progress-prefix"].as<std::string>();
   if (base_mode != "rl" && base_mode != "kinematic")
     throw std::runtime_error("base-mode must be rl or kinematic (SIM-ONLY)");
   if ((args["domain"].as<int>() <= 0 || args["domain"].as<int>() == 42) || args["interface"].as<std::string>() != "lo")
@@ -58,6 +61,12 @@ int main(int argc, char **argv)
   if (!model) {std::cerr << error << '\n'; return 1;}
   auto *data = mj_makeData(model);
   mj_forward(model, data);
+  const int validation_wall = args.count("validation-wall-geom") ?
+    mj_name2id(model, mjOBJ_GEOM, args["validation-wall-geom"].as<std::string>().c_str()) : -1;
+  if (args.count("validation-wall-geom") &&
+      (validation_wall < 0 || model->geom_bodyid[validation_wall] != 0 ||
+       model->geom_type[validation_wall] != mjGEOM_BOX))
+    throw std::runtime_error("validation target must be a named static partition box");
   param::config.use_joystick = 1;
   param::config.joystick_type = "switch";
   param::config.joystick_device = args["fifo"].as<std::string>();
@@ -87,7 +96,8 @@ int main(int argc, char **argv)
   if (args.count("progress-log")) {
     progress.open(args["progress-log"].as<std::string>(), std::ios::app);
     physics.open(output / "physics.csv");
-    physics << "sim_time,x,y,z,min_clearance_m,robot_geom,world_geom,fall,roll,pitch\n"
+    physics << "sim_time,x,y,z,min_clearance_m,robot_geom,world_geom,fall,roll,pitch,"
+               "world_geom_name,wall_geom,wall_signed_distance_m,kinematic_blocked\n"
             << std::setprecision(17);
     for (int g = 0; g < model->ngeom; ++g) {
       if (!model->geom_contype[g] && !model->geom_conaffinity[g]) continue;
@@ -164,7 +174,7 @@ int main(int argc, char **argv)
                  << mj_id2name(model, mjOBJ_GEOM, obstacle) << ','
                  << contact.dist << std::endl;
         if (progress.is_open() && !contact_alert) {
-          progress << "G03/경보 비바닥 접촉 sim=" << data->time << std::endl;
+          progress << progress_prefix << "경보 비바닥 접촉 sim=" << data->time << std::endl;
           contact_alert = true;
         }
       }
@@ -189,15 +199,23 @@ int main(int argc, char **argv)
                     << ",\"timed_out\":" << posture.timed_out << "}\n";
           }
           std::filesystem::rename(output / "standup.tmp", output / "standup.json");
-          progress << "G03/기립 " << (posture.timed_out ? "시간초과 FAIL" : "완료")
+          progress << progress_prefix << "기립 " << (posture.timed_out ? "시간초과 FAIL" : "완료")
                    << " sim=" << data->time << std::endl;
           standup_recorded = true;
         }
+        double wall_distance = std::numeric_limits<double>::infinity();
+        if (validation_wall >= 0)
+          for (int r : robot_geoms)
+            wall_distance = std::min(wall_distance,
+              mj_geomDistance(model, data, validation_wall, r, 100., nullptr));
         physics << data->time << ',' << data->qpos[0] << ',' << data->qpos[1] << ','
                 << data->qpos[2] << ',' << minimum << ',' << nearest_robot << ','
-                << nearest_world << ',' << fall << ',' << roll << ',' << pitch << '\n';
+                << nearest_world << ',' << fall << ',' << roll << ',' << pitch << ','
+                << mj_id2name(model, mjOBJ_GEOM, nearest_world) << ','
+                << (validation_wall >= 0 ? mj_id2name(model, mjOBJ_GEOM, validation_wall) : "")
+                << ',' << wall_distance << ',' << (kinematic && kinematic->blocked) << '\n';
         if (fall && !fall_alert) {
-          progress << "G03/경보 낙상 sim=" << data->time << std::endl;
+          progress << progress_prefix << "경보 낙상 sim=" << data->time << std::endl;
           fall_alert = true;
         }
         if (steps % 25 == 0) physics.flush();

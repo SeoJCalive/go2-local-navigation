@@ -4,8 +4,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent / "acceptance"))
-from kinematic_probe import (CASES, KinematicProbe, interpolate, summarize,
-                             tracking, zero_drift)
+from kinematic_probe import (CASES, WALL_CASES, WALL_GEOM, KinematicProbe, interpolate,
+                             summarize, tracking, wall_summary, zero_drift)
 
 
 def rows(vx=0., vy=0., wz=0.):
@@ -20,9 +20,9 @@ def rows(vx=0., vy=0., wz=0.):
 
 
 def test_all_requested_steps_and_arc_use_gt_body_velocity():
-    assert len(CASES) == 10
+    assert len(CASES) == 11
     for name, command in CASES.items():
-        if name != "wall":
+        if name not in WALL_CASES:
             measured = tracking(rows(*command), command, 4., 8.)
             assert measured["passed"]
             assert max(e for e in measured["relative_errors"] if e is not None) < .0001
@@ -80,3 +80,24 @@ def test_shifted_wall_cloud_fails_unchanged_residual_threshold():
     result = KinematicProbe.world_consistency(shifted, base, geoms)
     assert not result["passed"]
     assert math.isclose(result["cloud_world_surface_max_m"], .1)
+
+
+def test_wall_requires_partition_positive_signed_distance_and_bounded_stop():
+    row = dict(sim_time="1", x="0", y="-1.9", min_clearance_m=".099",
+               wall_geom=WALL_GEOM, world_geom_name=WALL_GEOM,
+               wall_signed_distance_m=".12", kinematic_blocked="0")
+    receipt = dict(approach_start=0., wall_detection={"first_native_row": row.copy()})
+    assert wall_summary(receipt, [row], [])["passed"]
+    receipt["wall_detection"]["first_native_row"]["world_geom_name"] = "pillar_central"
+    assert not wall_summary(receipt, [row], [])["passed"]
+    receipt["wall_detection"]["first_native_row"]["world_geom_name"] = WALL_GEOM
+    row["wall_signed_distance_m"] = "-.001"
+    assert not wall_summary(receipt, [row], [])["passed"]
+    row["wall_signed_distance_m"] = ".12"
+    row["x"] = ".101"
+    assert not wall_summary(receipt, [row], [])["passed"]
+    row["x"] = "0"
+    contacts = [dict(world_geom=WALL_GEOM, distance="-.001", sim_time="1")]
+    assert not wall_summary(receipt, [row], contacts)["passed"]
+    row["kinematic_blocked"] = "1"
+    assert wall_summary(receipt, [row], contacts)["contact_latch_consistent"]

@@ -39,7 +39,7 @@ from narrow_passage import (GOAL_SPECS, SafetyReader, negative_outcome,
                             goal_placement, planner_costs,
                             passage_coverage, recoveries, verdict_physics)
 from safety_stop import SafetyStop, post_stop_summary
-from kinematic_probe import CASES, KinematicProbe, summarize
+from kinematic_probe import CASES, WALL_CASES, WALL_GEOM, KinematicProbe, summarize
 
 PROJECT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parent
@@ -112,11 +112,13 @@ def main():
     (output / "preexisting.json").write_text(json.dumps(baseline, indent=2))
     result = {"domain": args.domain, "goals": [], "preexisting": baseline, "criteria": {}}
     progress_path = args.progress_log or output.parent / "live/progress.log"
+    progress_prefix = ("G04-K 검증3 " if args.validation_case else
+                       f"G04-K 판정 run {args.run_index}/3 " if args.narrow_passage else "G03/")
 
     def progress(message):
         if args.saved_map:
             with progress_path.open("a") as file:
-                file.write(("G04-K 판정 " if args.narrow_passage or args.validation_case else "G03/") + message + "\n")
+                file.write(progress_prefix + message + "\n")
 
     if args.saved_map:
         progress_path.parent.mkdir(parents=True, exist_ok=True)
@@ -373,7 +375,10 @@ def main():
                                   "-i", str(args.domain), "-n", "lo", "--dds-config", str(config),
                                   "--fifo", str(fifo), "--output", str(output), "--base-mode", args.base_mode]
         if args.saved_map:
-            sim_command += ["--progress-log", str(progress_path)]
+            sim_command += ["--progress-log", str(progress_path),
+                            "--progress-prefix", progress_prefix]
+        if args.validation_case in WALL_CASES:
+            sim_command += ["--validation-wall-geom", WALL_GEOM]
         sim = start("simulator", sim_command, native)
         ctrl_dir = args.controller_cwd.resolve()
         ctrl = start("controller", ["stdbuf", "-oL", "-eL", str(args.controller.resolve()), "-n", "lo", "-d", str(args.domain)],
@@ -866,14 +871,15 @@ def main():
                 })
         if args.validation_case:
             validation = summarize(result.get("kinematic_validation", {}),
-                                   load_csv(output / "truth.csv"))
+                                   load_csv(output / "truth.csv"), physics,
+                                   load_csv(output / "contacts.csv"))
             activation = result.get("kinematic_active", {})
             active_truth = [r for r in load_csv(output / "truth.csv")
                             if float(r["sim_time"]) > activation.get("sim_time", math.inf)]
             validation["height_drift_m"] = max(
                 (abs(float(r["z"])-activation["height"]) for r in active_truth),
                 default=math.inf)
-            if args.validation_case == "wall" and validation.get("wall_detection"):
+            if args.validation_case in WALL_CASES and validation.get("wall_detection"):
                 anchor = {k: float(validation["wall_detection"]["first_native_row"][k])
                           for k in ("sim_time", "x", "y")}
                 validation["post_alert"] = post_stop_summary(
