@@ -3,7 +3,7 @@
 W04에서 내부 입력은 `go2_inputs`, static TF와 공통 DDS 판정은 `description`,
 실물 후보는 `optional/real_robot`, 개발 검증은 `tools/go2_validation`으로 이동했다.
 이 문서의 공개 sim 명령·Nav2 설정 경로·topic·frame·기본값은 유지한다.
-현재 package layout은 [루트 README](../../README.md)를 따른다.
+현재 package layout은 [개발·빌드 안내](../../docs/DEVELOPMENT.md)를 따른다.
 W07부터 전용 simulator/RL/bridge를 시작하는 반복 수용 시험은
 [추적 하네스](../go2_mujoco_lidar/test/acceptance/README.md)를 사용한다.
 현재 bridge의 `cleanup/domain-guard`는 nonzero domain과 loopback을 허용한다.
