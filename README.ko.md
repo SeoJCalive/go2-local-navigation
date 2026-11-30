@@ -26,6 +26,7 @@
 <p align="center">
   <img src=".github/readme/hero.gif" alt="같은 시점의 MuJoCo 로봇 확대 화면과 RViz 지도: 지정한 세 목표에 도달하는 Go2" width="100%">
   <br><sub>RViz에서 목표를 지정하면 세 방으로 이동합니다. MuJoCo와 RViz는 같은 영상 프레임이며, 로봇 쪽은 확대했습니다. 약 23배속입니다.</sub>
+  <br><a href="https://github.com/SeoJCalive/go2-local-navigation/releases/download/demo-videos/rviz-three-goals-5x.mp4">전체 영상 · 목표 3개 주행 (5배속)</a>
 </p>
 
 <br>
@@ -47,6 +48,12 @@ MuJoCo에서 LiDAR 지도를 만들고, 저장한 지도로 Unitree Go2를 방 �
 ## 지도 작성 → 내비게이션
 
 MuJoCo에서 벽을 따라 이동하는 동안 SLAM Toolbox가 지도를 만듭니다. 저장한 지도(YAML + PGM)를 위치 추정과 아래 내비게이션 실험에 다시 사용합니다.
+
+<p align="center">
+  <img src=".github/readme/mapping.gif" alt="MuJoCo에서 벽을 따라 이동하는 화면과 빈 상태에서 완성되어 가는 RViz 지도" width="100%">
+  <br><sub>MuJoCo 주행과 RViz 지도 작성 과정을 75배속으로 보여 줍니다. 이 녹화는 아래 SLAM 결과와 별도 실행입니다.</sub>
+  <br><a href="https://github.com/SeoJCalive/go2-local-navigation/releases/download/demo-videos/slam-mapping-5x.mp4">전체 영상 · SLAM 지도 작성 (5배속)</a>
+</p>
 
 <p align="center"><img src=".github/readme/flow.svg" width="100%" alt="LiDAR → SLAM → 저장 지도 → AMCL → NavFn과 DWB → 별도 FIFO 브리지 → 외부 RL 보행 정책"></p>
 
@@ -155,6 +162,8 @@ ros2 launch go2_mujoco_lidar go2_sim_navigation.launch.py \
 <br>
 
 내비게이션 표의 각 결과는 기준을 미리 정한 시뮬레이션 단일 실행이고, RViz는 탐색 데모이며, 저장 지도는 지도 작성 5회 중 한 번의 결과입니다.
+
+녹화한 지도 작성 실행은 지도를 저장했지만 최대 위치 오차가 0.20 m로 기준 0.10 m를 넘었습니다. 결과표와 내비게이션은 다른 지도 작성 실행을 사용합니다.
 
 지도·가상 환경·보행 정책·목표 순서·제한 시간·판정 기준은 각 실행 전에 고정합니다. 실제 위치는 시뮬레이터의 로봇 위치·자세 상태에서 얻고, 물리 계산의 각 단계에서 움직이는 다리까지 포함해 여유 거리를 측정합니다. 내비게이션 통과 조건은 목표 도달, 종점 XY 오차 0.30 m 이하, 여유 거리 0.10 m 이상, 바닥 외 접촉 없음, 낙상 없음입니다. 명령과 TF를 발행하는 주체, 계획 경로와 실제 경로의 대응, 안전 정지, 세션 종료와 잔여 프로세스 정리는 별도로 검사합니다.
 

@@ -26,6 +26,7 @@
 <p align="center">
   <img src=".github/readme/hero.gif" alt="Synchronized MuJoCo robot zoom and RViz map: the Go2 reaches three clicked goals." width="100%">
   <br><sub>Three goals in RViz, three rooms reached. MuJoCo and RViz share the same video frames; the robot view is enlarged. About 23× speed.</sub>
+  <br><a href="https://github.com/SeoJCalive/go2-local-navigation/releases/download/demo-videos/rviz-three-goals-5x.mp4">Full video · three goals (5×)</a>
 </p>
 
 <br>
@@ -47,6 +48,12 @@ This ROS 2 workspace builds a LiDAR map in MuJoCo, then uses the saved map to na
 ## Mapping → Navigation
 
 The mapping run follows the walls in MuJoCo while SLAM Toolbox builds the map. The saved map (YAML + PGM) is reused for localization and the navigation runs below.
+
+<p align="center">
+  <img src=".github/readme/mapping.gif" alt="MuJoCo wall-following route beside an RViz map growing from empty to complete" width="100%">
+  <br><sub>MuJoCo and the growing RViz map at 75×. This recorded run is separate from the SLAM result below.</sub>
+  <br><a href="https://github.com/SeoJCalive/go2-local-navigation/releases/download/demo-videos/slam-mapping-5x.mp4">Full video · SLAM mapping (5×)</a>
+</p>
 
 <p align="center"><img src=".github/readme/flow.svg" width="100%" alt="LiDAR → SLAM → saved map → AMCL → NavFn and DWB → separate FIFO bridge → external RL walking policy"></p>
 
@@ -155,6 +162,8 @@ The [navigation launch](src/go2_mujoco_lidar/launch/go2_sim_navigation.launch.py
 <br>
 
 Navigation acceptance rows are single simulation runs with criteria fixed in advance; the RViz demo is exploratory, and the saved map comes from one of five mapping runs.
+
+The recorded mapping run saved its map but measured 0.20 m maximum pose error against a 0.10 m criterion. The results table and navigation use a different mapping run.
 
 The map, world, policy, goal order, time limits and acceptance criteria are fixed before each run. Simulator free-joint state supplies ground-truth pose; clearance measurements at each physics step include the moving legs. Navigation requires goal completion, terminal XY error at most 0.30 m, clearance at least 0.10 m, no contact with surfaces other than the floor and no falls. Command/TF ownership, correspondence between the plan and the driven path, safety stop, lifecycle and cleanup are checked separately.
 
