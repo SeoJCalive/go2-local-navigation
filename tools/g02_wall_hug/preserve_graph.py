@@ -10,7 +10,7 @@ import time
 import rclpy
 from slam_toolbox.srv import SerializePoseGraph
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 attempt=json.loads((ROOT/"result.json").read_text())["attempt"]
 rclpy.init()
 node=rclpy.create_node(f"g02_graph_evidence_{attempt}")

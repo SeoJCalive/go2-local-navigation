@@ -248,6 +248,11 @@ native mapper의 실행은 이번에 하지 않았다. sigma 3.0과 제품 SLAM 
 
 ## 대체된 증거 스크립트
 
+과거 분석·재생 소스 일부는 [`tools/g02_wall_hug`](../../../../tools/g02_wall_hug/README.md)로
+이전했다. 아래의 `.omo` 경로는 승격 당시의 위치이며, 현재 파일별 위치는 그 문서를 따른다.
+`runtime_gui.py`가 읽는 GUI 템플릿과 기존 모듈 의존성은 원래 위치에 유지했다.
+원시 dataset·측정 fixture·제품 설정과 실행 동작은 바꾸지 않았다.
+
 `.omo/evidence/g02-wall-hug/`의 `path_tracker.py`, `pad_driver.py`,
 `contact_policy.py`, `async_capture.py`, `clearance_2d.h`, `geometry.py`의 지도 평가,
 `live_pose_watch.py`의 비교기, `compare_recorded_gates.py`의 판정,
