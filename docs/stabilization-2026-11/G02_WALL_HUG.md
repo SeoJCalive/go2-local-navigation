@@ -15,7 +15,7 @@ motion gate는 구현하지 않았으며 새 gate 재생과 GUI를 추가 실행
 아래 구현 중단·고정 후보 재판정 설명은 그 추가 승인 전 단계의 범위다.
 후속 구현은 오프라인 전용 prefix와 새 브랜치에만 있으며 sigma 3.0과 공유 설치를 유지한다.
 
-증거의 기준 디렉터리는 [G02 증거](../../.omo/evidence/g02-wall-hug/README.md)다.
+소스의 보존 위치와 증거 경로는 [G02 하니스](../../tools/g02_wall_hug/README.md)를 따른다.
 아래 원시 파일은 이 저장소의 비추적 증거 경로로 연결하며 본문에 복제하지 않는다.
 
 ## 고정한 시험과 수정 전 결과
@@ -233,4 +233,4 @@ inflation, 제품 simulator binary, F05 LiDAR/TF/Map 수정을 바꾸지 않았�
 - `live/attempt6-{gt-overlay,error-vs-actual-edges}.png`.
 - `maps/baseline6-final.{posegraph,data}`, `baseline6-final-factors.jsonl`.
 - [동결 7차 입력·parameter](../../.omo/evidence/g02-wall-hug/offline-gate-review/attempt-7/manifest.json).
-- [하니스와 관찰 source 설명](../../.omo/evidence/g02-wall-hug/README.md).
+- [하니스와 관찰 source 설명](../../tools/g02_wall_hug/README.md).
