@@ -1,201 +1,190 @@
-<!-- 목적: simulation workspace 준비·실행·검증 진입점. 고정 dependency와 ROS 입력을
-mapping/localization 결과로 연결한다. 실물 실행 승인과 성능 보증은 제공하지 않는다. -->
-# go2_local_navigation
+<p align="center"><b>English</b> | <a href="README.ko.md">한국어</a></p>
 
-Unitree Go2의 MuJoCo 상태에서 LiDAR·odometry를 만들고, SLAM mapping과 저장 지도
-AMCL/Nav2를 실행하는 ROS 2 Humble workspace다. simulator·RL controller·joystick
-FIFO bridge는 별도 process다. 현재 상태는 simulation `candidate`이며 실물 실행
-기준으로 사용하지 않는다.
+<p align="center"><sub>Go2 mapping &amp; navigation · 2026 · Simulation</sub></p>
 
-## 구성과 문서
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.png">
+    <img src=".github/readme/banner.png" alt="Go2 Local Navigation: build a LiDAR map, then navigate between rooms." width="100%">
+  </picture>
+</p>
 
-| 경로 | 패키지와 책임 |
-| --- | --- |
-| `src/description` | canonical URDF·static TF·DDS 환경 판정 |
-| `src/go2_inputs` | cloud gate·공식 scan converter 조합·odom adapter |
-| `src/go2_nav2` | SLAM·AMCL·Nav2 설정·session guard·tf2 loader |
-| `src/go2_mujoco_lidar` | MuJoCo 센서·공개 sim launch·지도 저장 |
-| `optional/real_robot` | sensor/state-estimation/perception/control/bringup 5개 실물 후보 |
-| `tools/go2_validation` | fault·shadow·preflight 등 개발 검증 패키지 |
-| `third_party` | simulator/SDK/MuJoCo·tf2·simulation SLAM의 고정 버전 설치 절차 |
-| `verification` | 추적 checkpoint와 과거 검증 인덱스 |
-| `docs/stabilization-2026-11` | 안정화 변경 이력과 검증 결과 |
+<p align="center">
+  <img src="https://img.shields.io/badge/ROS_2-Humble-22314E?style=flat-square&amp;logo=ros&amp;logoColor=white" alt="ROS 2 Humble">
+  <img src="https://img.shields.io/badge/Nav2-007E6E?style=flat-square" alt="Nav2">
+  <img src="https://img.shields.io/badge/MuJoCo-526777?style=flat-square" alt="MuJoCo">
+  <img src="https://img.shields.io/badge/slam__toolbox-007E6E?style=flat-square" alt="slam_toolbox">
+  <img src="https://img.shields.io/badge/C%2B%2B-00599C?style=flat-square&amp;logo=cplusplus&amp;logoColor=white" alt="C++">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/License-Apache--2.0-455A64?style=flat-square" alt="Apache-2.0 license">
+</p>
 
-- 운영 상세: [SIM_SESSION](src/go2_nav2/SIM_SESSION.md).
-- 반복 수용 시험: [acceptance](src/go2_mujoco_lidar/test/acceptance/README.md).
-- G02 단위 검사·기록 재생: [wall_hug](src/go2_mujoco_lidar/test/wall_hug/README.md).
-- 무중력·정지 입력 진단: [headless](src/go2_mujoco_lidar/test/headless/README.md).
-- 변경 이력: [안정화 색인](docs/stabilization-2026-11/README.md).
-- 과거 증거: [verification](verification/README.md), [보관 위치](verification/archive-index.md).
+<p align="center">
+  <a href="#overview">Overview</a> · <a href="#mapping-navigation">Mapping → Navigation</a> · <a href="#results">Results</a> · <a href="#how-it-works">How it works</a> · <a href="#run">Run</a>
+</p>
 
-## 최초 준비와 빌드
+<p align="center">
+  <img src=".github/readme/hero.gif" alt="Synchronized MuJoCo robot zoom and RViz map: the Go2 reaches three clicked goals." width="100%">
+  <br><sub>Three goals in RViz, three rooms reached. MuJoCo and RViz share the same video frames; the robot view is enlarged. About 23× speed.</sub>
+</p>
 
-Ubuntu 22.04·ROS Humble·Unitree ROS 메시지 overlay가 필요하다.
-시스템 의존성과 새 환경의 설치 계약은
-[simulator bootstrap](third_party/unitree_mujoco/README.md)과
-[tf2 bootstrap](third_party/tf2/README.md)과
-[SLAM runtime overlay](third_party/slam_toolbox/README.md)를 따른다.
-아래 명령은 AGX 프로젝트 루트에서 실행한다. 기존 공유 checkout 대신 전용
-dependency root와 프로젝트 기본 build/install/log를 사용한다.
+<br>
+
+<a id="overview"></a>
+## Overview
+
+This ROS 2 workspace builds a LiDAR map in MuJoCo, then uses the saved map to navigate a Unitree Go2 between rooms. Nav2 velocity commands reach an external RL walking policy through a separate FIFO bridge.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>SLAM mapping</b><br><br>A route along the walls feeds simulated LiDAR scans to SLAM Toolbox. The map is saved for the next session.</td>
+    <td width="33%" valign="top"><b>Saved-map navigation</b><br><br>AMCL localizes on that map. NavFn and DWB turn RViz goals into motion requests.</td>
+    <td width="33%" valign="top"><b>Measured footprint</b><br><br>A rectangular footprint opens the east-door approach. Logged DWB scores guide the next adjustment to the footprint critic's weight.</td>
+  </tr>
+</table>
+
+<a id="mapping-navigation"></a>
+## Mapping → Navigation
+
+The mapping run follows the walls in MuJoCo while SLAM Toolbox builds the map. The saved map (YAML + PGM) is reused for localization and the navigation runs below.
+
+<p align="center"><img src=".github/readme/flow.svg" width="100%" alt="LiDAR → SLAM → saved map → AMCL → NavFn and DWB → separate FIFO bridge → external RL walking policy"></p>
+
+Mapping and localization run in separate modes. Scan and odometry continue to feed AMCL after the saved map is loaded.
+
+<a id="results"></a>
+## Results
+
+Fractions count acceptance checks, except the demo row, which counts reached goals. Navigation times add up the time spent on each goal; mapping time covers the full run. Values are rounded.
+
+| Experiment | Recorded result | Time | Minimum clearance |
+| :--- | :--- | ---: | ---: |
+| SLAM mapping | Map saved; max pose error **0.08 m** | 28 min | — |
+| Wide course, 5 goals | **17/17 checks** | 3 min 14 s | 0.41 m |
+| Unmapped box detour | **20/20 checks** | 55 s | 0.38 m |
+| Three-room course, 3 goals | **16/16 checks** | 7 min 42 s | 0.15 m |
+| RViz click demo | **3/3 goals** | 6 min 56 s | 0.10 m |
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><h3>From the scene to a map</h3><a href=".github/readme/mapping.png"><img src=".github/readme/mapping.png" alt="MuJoCo indoor layout beside the saved SLAM map displayed in RViz"></a><p>The MuJoCo layout and its saved SLAM map. AMCL and Nav2 use this map for navigation.</p></td>
+    <td width="50%" valign="top"><h3>From one goal to three</h3><a href=".github/readme/before-after.png"><img src=".github/readme/before-after.png" alt="Circular-footprint demo: one goal reached; rectangle and footprint critic: three reached"></a><p>Circle: 1/3 goals. Rectangle + footprint critic: 3/3. The left green line remains from goal 2; goal 3 produced no new plan.</p></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><h3>Measure the passage</h3><a href=".github/readme/clearance.png"><img src=".github/readme/clearance.png" alt="Ground-truth path and body poses where measured clearance reached about 0.09 m"></a><p>The first rectangle run reached all goals, but its 0.09 m clearance missed the fixed 0.10 m criterion.</p></td>
+    <td width="50%" valign="top"><h3>Read the controller's choices</h3><a href=".github/readme/critic-scores.png"><img src=".github/readme/critic-scores.png" alt="Selected DWB trajectory scores for the three-room and wide courses at footprint critic scale 0.2"></a><p>DWB scores expose the selected trajectory's costs. The next scale-0.2 run recorded 0.15 m minimum clearance in the three-room course.</p></td>
+  </tr>
+</table>
+
+<a id="how-it-works"></a>
+## How it was built
+
+> **The saved SLAM map is used again.**
+> Simulated LiDAR builds the map; a later localization session reloads it for AMCL and Nav2.
+
+> **The footprint follows the measured body rectangle.**
+> Both costmaps use a nominal 0.72 × 0.39 m rectangle with 0.05 m padding, rather than the earlier circle.
+
+> **Acceptance criteria are fixed before each run.**
+> Simulator state supplies robot pose and clearance between physical shapes independently of AMCL.
+
+> **Controller choices are measured from logs.**
+> DWB critic scores and rotation-shim logs connect the chosen command with the observed passage.
+
+> **Nav2 velocity commands reach an external walking policy.**
+> A separate FIFO bridge converts them into MuJoCo joystick inputs for the external RL policy.
+
+<a id="run"></a>
+## Run
+
+Use Ubuntu 22.04 and ROS 2 Humble. Follow the [development and build guide](docs/DEVELOPMENT.md) to prepare the simulator, external walking policy and FIFO bridge, then use the [session guide](src/go2_nav2/SIM_SESSION.md) for mapping or saved-map localization.
+
+<details>
+<summary><b>Commands and setup</b></summary>
+
+<br>
+
+The [development guide](docs/DEVELOPMENT.md#최초-준비와-빌드) gives the full setup order. Prepare the Unitree message overlay and the pinned [MuJoCo simulator](third_party/unitree_mujoco/README.md), [tf2](third_party/tf2/README.md) and [SLAM overlay](third_party/slam_toolbox/README.md). Source the required ROS overlays, then build:
 
 ```bash
-cd /home/bi-agx1/go2_projects/projects/go2_local_navigation
-# ROS overlay를 source하지 않은 clean shell
-export SIM_DEPS="$HOME/.local/share/go2-local-navigation-sim"
-bash third_party/unitree_mujoco/setup.sh "$SIM_DEPS"
-export UNITREE_MUJOCO_ROOT="$SIM_DEPS/unitree_mujoco"
-export MUJOCO_ROOT="$SIM_DEPS/mujoco-3.3.6"
-
-source /opt/ros/humble/setup.bash
-source /home/bi-agx1/unitree_ros2/cyclonedds_ws/install/setup.bash
-bash third_party/tf2/setup.sh
-bash third_party/slam_toolbox/setup.sh
-source third_party/slam_toolbox/install/local_setup.bash
-df -h .
-colcon build --base-paths src \
-  --cmake-args -DCMAKE_BUILD_TYPE=Release --event-handlers console_direct+
+colcon build --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release
 source install/local_setup.bash
 ```
 
-core는 4개다. 전체 10개를 빌드할 때는 `--base-paths src optional/real_robot
-tools/go2_validation`을 사용한다. 일반 colcon 탐색은 optional도 발견한다.
-`python3 tools/check_package_dependencies.py`로 직접 의존성과 순환을 검사한다.
-simulator에는 Sport stamp·IMU 필드와 GUI 정수 epoch clock 패치가 필수이며
-설치 스크립트가 이를 적용한다.
-bridge는 형제 저장소의 `cleanup/domain-guard`에 있는 nonzero-domain guard와
-waypoint 하한 변경을 사용하고 별도 prefix에 빌드한다.
-
-## 시작 순서
-
-한 실행에 사용하지 않는 nonzero domain, joystick 장치/FIFO와 world를 선택한다.
-아래 Domain 41은 전용 예다. 기존 Domain 1 stack을 중지하거나 재사용하지 않는다.
-수동 Xbox는 현재 `/dev/input/js0`의 장치/FD 동일성을 먼저 확인하며,
-FIFO는 자신이 시작할 simulator의 설정과 같은 경로로 만든다.
-공유 simulator config를 수정하지 않는다.
-
-터미널 1은 ROS 환경을 source하지 않은 clean shell에서 시작한다.
-`unitree_mujoco`는 `../config.yaml`을 읽으므로 전용 checkout의 `simulate/config.yaml`에
-이 세션의 joystick 설정이 준비되어 있어야 한다.
+Start the simulator, walking policy and bridge in an isolated nonzero ROS domain as described in the session guide. Set `SIM_PID` to the simulator process, then:
 
 ```bash
-export SIM_DEPS="$HOME/.local/share/go2-local-navigation-sim"
-export WORLD=/home/bi-agx1/go2_projects/projects/go2_nav2_mujoco_bridge/worlds/go2_complex_indoor.xml
-cd "$SIM_DEPS/unitree_mujoco/simulate/build"
-./unitree_mujoco -r go2 -s "$WORLD" -i 41 -n lo
-```
-
-터미널 2도 clean shell에서 시작한다.
-
-```bash
-cd /home/bi-agx1/go2_projects/projects/go2_rl_locomotion_baseline/deploy/robots/go2/build
-./go2_ctrl -n lo -d 41
-```
-
-`Connected to robot`·`FSM: Start Passive`를 확인한 뒤 LT+A, 약 3초 기립,
-Start+D-pad Down으로 FixStand → Velocity_Down을 선택한다.
-터미널 3부터는 다음 공통 ROS 환경을 사용한다.
-`SIM_PID`에는 터미널 1에서 시작한 실제 PID를 넣는다.
-
-```bash
-source /opt/ros/humble/setup.bash
-source /home/bi-agx1/unitree_ros2/cyclonedds_ws/install/setup.bash
-source /home/bi-agx1/go2_projects/projects/go2_local_navigation/third_party/slam_toolbox/install/local_setup.bash
-source /home/bi-agx1/go2_projects/projects/go2_local_navigation/install/local_setup.bash
-export ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-# 실제 XML의 lo-only interface와 loopback peer로 제한한다.
-export CYCLONEDDS_URI="file:///home/bi-agx1/go2_projects/projects/go2_local_navigation/src/go2_mujoco_lidar/config/cyclonedds_loopback.xml"
 ros2 launch go2_mujoco_lidar go2_sim_navigation.launch.py \
   simulator_pid:="$SIM_PID" mode:=mapping
 ```
 
-이 명령이 LiDAR·scan·static TF·odom adapter·SLAM을 한 번씩 시작한다.
-센서만 필요하면 `go2_sim_bringup.launch.py simulator_pid:="$SIM_PID"
-mapping:=false`를 사용한다. mapping을 포함한 정규 운영은 tf2 pin을 적용하는
-`go2_sim_navigation.launch.py`를 사용한다.
-world는 simulator의 `-s`에서 읽어 raycast에 전달하고 경로·SHA-256을 기록한다.
-simulation mapping만 원래 linked-node odometry XY 거리가 1.0 m를 넘는 loop를
-수락 전에 거부한다. 기본 0.0과 실물 mapping YAML은 유지하며, launch는 workspace
-순서로 선택된 전용 SLAM overlay가 없으면 준비 명령을 포함한 오류로 종료한다.
-기본 센서는 `720×8`, 수직 `±15°`이며 base 방위각별 최소 절대 elevation ray를
-고르는 planar-selected cloud가 `/scan` 입력이다. sensor-frame 단일 수평 layer와
-다르므로 기본 실행에서 raster override를 생략한다.
+Save the map with `sim_save_map`, stop mapping, then use `mode:=localization` with that map and the robot's current initial pose. Send RViz goals after AMCL initialization. Follow the guide's lifecycle shutdown order.
 
-터미널 4는 같은 ROS 환경에서 bridge install을 추가 source한다.
-`OWN_FIFO`는 터미널 1의 전용 joystick FIFO다. 수동 Xbox 주행에서는 이 bridge를
-실행하지 않는다.
+</details>
 
-```bash
-source /home/bi-agx1/go2_projects/projects/go2_nav2_mujoco_bridge/install/local_setup.bash
-ros2 run go2_nav2_mujoco_bridge twist_to_joystick --ros-args \
-  -p fifo_path:="$OWN_FIFO"
-```
+<details>
+<summary><b>Tech stack and folders</b></summary>
 
-bridge build와 FIFO 입력 절차는 형제 저장소의 README를 따른다.
-bridge의 legacy Nav2 launch를 동시에 시작하지 않는다.
-별도 RViz는 같은 ROS 환경에서 실행하고 tf2가 필요하면
-프로젝트 루트에서
-`LD_LIBRARY_PATH="$PWD/third_party/tf2/install/tf2/lib:$LD_LIBRARY_PATH" rviz2 -d "$PWD/src/go2_mujoco_lidar/config/simulation.rviz" --ros-args -p use_sim_time:=true`로 pin과 simulation 설정을 적용한다.
-Nav2/SLAM native child의 pin은 세션 launch가 강제하고 `TF2_LOADED`로 확인한다.
+<br>
 
-## 지도 저장과 재로딩
+| Component | Role |
+| --- | --- |
+| C++ / Python | Raycast LiDAR, odometry adapters, launch, map saving and measurement tools |
+| SLAM Toolbox / AMCL | Mapping / saved-map localization |
+| NavFn / rotation shim + DWB | Dijkstra planning / heading alignment and trajectory scoring |
+| Costmaps | Static map, scan obstacles and inflation; shared rectangular footprint |
+| External policy / separate FIFO bridge | Walking / velocity-to-joystick conversion |
 
-주행을 멈추고 mapping이 살아 있는 동안 같은 ROS 환경의 별도 셸에서 저장한다.
-output은 suffix 없는 새 절대 경로다.
+| Path | Contents |
+| --- | --- |
+| [`src/description`](src/description) | Robot model and static TF |
+| [`src/go2_inputs`](src/go2_inputs) | Cloud gate, scan conversion and odometry |
+| [`src/go2_mujoco_lidar`](src/go2_mujoco_lidar) | Simulated sensors, launch, map saving and test harnesses |
+| [`src/go2_nav2`](src/go2_nav2) | SLAM, AMCL, Nav2 configuration and session lifecycle |
+| [`optional/real_robot`](optional/real_robot) | Real-robot integration candidates |
+| [`tools/go2_validation`](tools/go2_validation) | Preflight and shadow validation |
+| [`third_party`](third_party) / [`docs`](docs) / [`verification`](verification) | Dependency setup, criteria and verification records |
 
-```bash
-ros2 run go2_mujoco_lidar sim_save_map \
-  --simulator-pid "$SIM_PID" --output "$PWD/runs/gui-map/route"
-```
+The [navigation launch](src/go2_mujoco_lidar/launch/go2_sim_navigation.launch.py) remaps `cmd_vel` to `/go2_nav2/shadow_cmd_vel`. The bridge converts that velocity request into joystick inputs. See the [sensor pipeline](src/go2_mujoco_lidar/README.md), [Nav2 configuration](src/go2_nav2/config/nav2_mujoco.yaml) and [map saver](src/go2_mujoco_lidar/go2_mujoco_lidar/sim_save_map.py).
 
-YAML·PGM과 world/domain/hash를 담은 `.session.json`을 저장한다.
-posegraph/data와 원자적 SLAM checkpoint 저장은 별도다.
-mapping ROS launch를 종료하고 모든 owned ROS PID가 사라진 뒤 simulator/RL은
-유지한 채 다음을 실행한다.
+</details>
 
-```bash
-ros2 launch go2_mujoco_lidar go2_sim_navigation.launch.py \
-  simulator_pid:="$SIM_PID" mode:=localization \
-  map:="$PWD/runs/gui-map/route.yaml" initial_pose:=0.0,0.0,0.0
-```
+<details>
+<summary><b>Evaluation method</b></summary>
 
-initial_pose는 저장 지도에서 현재 base의 실제 x,y,yaw다. 원점은 형식 예다.
-AMCL이 새 pose를 수락한 뒤에만 Nav2 lifecycle이 시작된다.
-`map → odom`은 mapping에서 SLAM, localization에서 AMCL 하나만 소유한다.
-동일 domain 세션은 OS lock으로 직렬화한다.
-localization 종료는 [SIM_SESSION 종료 순서](src/go2_nav2/SIM_SESSION.md#종료-순서)의
-lifecycle FINALIZED 확인 후 ROS launch → bridge → RL → simulator 순서로 진행한다.
-physics reset은 전체 세션 재시작 조건이다.
+<br>
 
-## 검증과 격리
+Navigation acceptance rows are single simulation runs with criteria fixed in advance; the RViz demo is exploratory, and the saved map comes from one of five mapping runs.
 
-```bash
-# 위 build prefix와 같은 전체/핵심 package 범위를 사용한다.
-colcon test --base-paths src \
-  --executor sequential --return-code-on-test-failure --ctest-args -j1
-colcon test-result --verbose
-```
+The map, world, policy, goal order, time limits and acceptance criteria are fixed before each run. Simulator free-joint state supplies ground-truth pose; clearance measurements at each physics step include the moving legs. Navigation requires goal completion, terminal XY error at most 0.30 m, clearance at least 0.10 m, no contact with surfaces other than the floor and no falls. Command/TF ownership, correspondence between the plan and the driven path, safety stop, lifecycle and cleanup are checked separately.
 
-실제 simulator→RL→SLAM→저장→AMCL/Nav2→FIFO 경로는
-[추적 acceptance](src/go2_mujoco_lidar/test/acceptance/README.md)를 사용한다.
-기본 13점 mapping, 다섯 goal, 독립 qpos 오차, 비바닥 접촉, 입력 reset, lifecycle
-FINALIZED와 owned 잔류 0을 판정하며 일반 colcon test에는 등록하지 않는다.
+The wide course checks directional passages; the box course checks a detour around an obstacle absent from the map. The box course's planned-distance threshold and the wide course's boundary for matching planned and driven paths were revised after earlier failed runs; each reported rerun used its registered revision.
 
-- Domain 0은 정규 sim/bridge 경로에서 거부한다. guard 우회 옵션은 운영에 쓰지 않는다.
-- 모든 physics/RL/ROS process는 같은 domain과 loopback 격리를 사용한다.
-- build/install/log와 tf2 prefix는 프로젝트의 Git 제외 영구 경로를 사용한다.
-- 소유자 GUI·Xbox·RViz 점검은 [SIM_SESSION GUI 절차](src/go2_nav2/SIM_SESSION.md#소유자-gui-시험)를 따른다.
-- 다른 실행의 PID에 signal을 보내지 않는다.
-- 소유한 PID/start tick/session과 FIFO만 정리하고 기존 Domain 1 identity를 보존한다.
-- 자동 테스트 통과는 구현 계약의 일치다. 실제 지도·위치 정확도와 실물 안전성은 별도다.
+The saved map has 0.05 m cells; mapping uses its own contact-depth and duration criteria. The box row uses the earlier circular-footprint configuration.
 
-## 한계와 미확인
+See the [acceptance procedure](src/go2_mujoco_lidar/test/acceptance/README.md), [navigation criteria](docs/G03_SAVED_MAP_NAV2_CRITERIA.md), [simulation measurements](docs/G03_V3_INSTRUMENT.md) and [mapping checks](src/go2_mujoco_lidar/test/wall_hug/README.md).
 
-- F02의 동일 source 세 번에서 13점 mapping·다섯 목표·무접촉·무잔류를 확인했다.
-  조건과 수치는 [F02 기록](docs/stabilization-2026-11/F02_MAPPING.md)을 따른다.
-- 공유 GUI simulator도 `0003`의 정수 epoch step과 mutex snapshot을 사용한다.
-  기존 약 257초의 1 ns 불일치 원인과 GUI·수용 검증 범위는
-  [F04 기록](docs/stabilization-2026-11/F04_GUI_CLOCK.md)을 따른다.
-- 지도 외곽 fan/streak·전체 지도 정확도·다른 world/policy·장시간 안정성은 미검증이다.
-- reset 뒤 입력 복구만 확인했으며 AMCL 재초기화·goal 재개는 미검증이다.
-- 실제 로봇 동작, 최종 장착, physical goal, SDK 외 RL telemetry의 격리는 미검증이다.
-- 새 OS rosdep provisioning과 GitHub hosted CI는 이번 AGX 결과로 검증되지 않는다.
+</details>
+
+<details>
+<summary><b>Debugging: footprint, passage and critic scores</b></summary>
+
+<br>
+
+**1. Separate connectivity from cost.** The 0.42 m circular radius disconnected the southeast room in the saved costmap. Nine inflation settings changed costs but did not create the northeast-to-southeast route. The rectangle opened the approach to the 1.2 m east door.
+
+<p align="center"><a href=".github/readme/footprint-plans.png"><img src=".github/readme/footprint-plans.png" alt="Offline NavFn plans with the circle and a rectangle padded by 0.05 m" width="100%"></a></p>
+
+The circle could still plan through the 0.94 m lower opening on the southwest-to-northeast leg. The rectangle selected the east door and also generated the northeast-to-southeast leg.
+
+**2. Measure the drive.** At footprint critic scale 1.0, all goals were reached but the run scored 15/16. The right rear thigh passed the northeast obstacle with about 0.09 m clearance, below the 0.10 m criterion.
+
+**3. Record the chosen command.** With DWB and rotation-shim logs, the next scale-0.2 run scored 16/16 with 0.15 m minimum clearance; a repeat of the wide course scored 17/17 with 0.49 m. At the three-room minimum, BaseObstacle contributed about 86 of the selected trajectory's total score of 90; ObstacleFootprint contributed about 2.5. Six candidates were rejected by the footprint critic in that evaluation.
+
+The current configuration retains the rectangle and scale 0.2. Routine DWB evaluation publication and forced controller DEBUG logging are off.
+
+Changes: [rectangular footprint](https://github.com/SeoJCalive/go2-local-navigation/pull/15), [critic-score experiment](https://github.com/SeoJCalive/go2-local-navigation/pull/16), [diagnostic defaults](https://github.com/SeoJCalive/go2-local-navigation/pull/17).
+
+</details>
+
+[Apache-2.0](LICENSE). Dependency and policy licenses follow their respective upstream projects.
