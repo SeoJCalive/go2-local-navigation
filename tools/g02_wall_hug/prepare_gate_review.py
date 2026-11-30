@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import shutil
 
-root=Path(__file__).resolve().parent
+root=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 output=root/"offline-gate-review"
 output.mkdir(exist_ok=True)
 target=output/"attempt-7"

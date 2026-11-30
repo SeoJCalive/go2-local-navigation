@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-root=Path(__file__).resolve().parent
+root=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 source=root/"karto-scans.jsonl"
 data=source.read_bytes()
 if not data.endswith(b"\n"):

@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import re
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 loops=json.loads((ROOT/"analysis-6/loop-edges.json").read_text())
 prefix=os.environ.get("G02_REPLAY_PREFIX","replay-baseline")
 replay=ROOT/f"{prefix}-edges.jsonl"

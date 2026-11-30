@@ -3,7 +3,7 @@ import itertools
 import json
 from pathlib import Path
 import numpy as np
-ROOT=Path(__file__).resolve().parent/"offline-gate-review"
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug/offline-gate-review"
 rows=json.loads((ROOT/"all-accepted-edges.json").read_text())
 coarse=np.array([r["coarse"] for r in rows])
 fine=np.array([r["fine"] for r in rows])

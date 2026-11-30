@@ -12,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 CASE=ROOT/"diagnosis-5"
 summary=json.loads((CASE/"summary.json").read_text())
 event=summary["accepted"][0]

@@ -7,7 +7,7 @@ import shutil
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 tree=ast.parse((ROOT/"gui_run.py").read_text())
 body=[]
 for statement in tree.body:
