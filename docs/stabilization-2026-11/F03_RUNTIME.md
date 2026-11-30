@@ -2,7 +2,7 @@
 
 재부팅으로 `/tmp`가 비워져도 기본 install과 dependency root만으로 simulation을
 시작하도록 바꾼 이유와 AGX 검증 결과를 확인할 때 읽는다.
-실행 명령은 [루트 README](../../README.md)와
+실행 명령은 [개발·실행 안내](../DEVELOPMENT.md)와
 [수용 시험](../../src/go2_mujoco_lidar/test/acceptance/README.md)을 따른다.
 
 ## 경로 계약
