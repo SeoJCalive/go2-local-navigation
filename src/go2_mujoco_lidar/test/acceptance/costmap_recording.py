@@ -1,4 +1,4 @@
-"""Bounded, lossless scan, costmap and DWB evaluation evidence for simulation.
+"""Bounded, lossless /scan and full+update costmap evidence for simulation.
 
 Each JSONL row contains ROS CDR bytes, type, topic, header and receipt clocks.
 Replay rows in sequence with deserialize_message; a full grid starts a baseline,
@@ -12,10 +12,8 @@ from collections import Counter
 import json
 import time
 
-from dwb_msgs.msg import LocalPlanEvaluation
 from map_msgs.msg import OccupancyGridUpdate
 from nav_msgs.msg import OccupancyGrid
-from rcl_interfaces.msg import Log
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.serialization import serialize_message
 from rclpy.time import Time
@@ -49,12 +47,7 @@ class CostmapRecording:
         self.counts = Counter()
         self.last_scan = None
         self.subscriptions = [
-            node.create_subscription(LaserScan, "/scan", self.scan, qos_profile_sensor_data),
-            # Humble DWBPublisher uses the controller node's relative evaluation
-            # topic. Preserve all candidate scores, including rejection names.
-            node.create_subscription(
-                LocalPlanEvaluation, "/evaluation", self.evaluation, 100),
-            node.create_subscription(Log, "/rosout", self.shim, 100)]
+            node.create_subscription(LaserScan, "/scan", self.scan, qos_profile_sensor_data)]
         durable = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         updates = QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         for name in ("global_costmap", "local_costmap"):
@@ -71,17 +64,16 @@ class CostmapRecording:
         # ROS callbacks while shutting down owned nodes and their clock source.
         if self.exhausted:
             return
-        stamp = message.stamp if isinstance(message, Log) else message.header.stamp
         row = {
             "sequence": sum(self.counts.values()),
             "topic": topic, "type": message_type, "encoding": "ros2-cdr-base64",
-            "stamp": [stamp.sec, stamp.nanosec],
-            "frame": "" if isinstance(message, Log) else message.header.frame_id,
+            "stamp": [message.header.stamp.sec, message.header.stamp.nanosec],
+            "frame": message.header.frame_id,
             "received_steady_ns": time.monotonic_ns(),
             "received_sim_ns": self.node.get_clock().now().nanoseconds,
             "cdr": base64.b64encode(serialize_message(message)).decode("ascii"),
         }
-        if self.transform_buffer is not None and row["frame"]:
+        if self.transform_buffer is not None:
             # Preserve exact-stamp TF alongside evidence. Zero-stamp Humble
             # updates use their receipt simulation time, never TF "latest".
             stamp = Time.from_msg(message.header.stamp)
@@ -122,16 +114,6 @@ class CostmapRecording:
     def scan(self, message):
         self.record("/scan", message, "sensor_msgs/msg/LaserScan")
         self.last_scan = message
-
-    def evaluation(self, message):
-        self.record("/evaluation", message, "dwb_msgs/msg/LocalPlanEvaluation")
-
-    def shim(self, message):
-        # Preserve only shim decisions, with receipt simulation time alongside
-        # rosout's system-time stamp; other controller DEBUG output stays in log.
-        if message.name == "controller_server" and (
-                "rough heading" in message.msg or "Rotation Shim Controller" in message.msg):
-            self.record("/rosout", message, "rcl_interfaces/msg/Log")
 
     def close(self):
         self.stream.close()
