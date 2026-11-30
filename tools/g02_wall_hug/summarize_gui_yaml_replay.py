@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 OUT=ROOT/"offline-gate-review"
 def records(path):
     return [json.loads(line) for line in path.read_text().splitlines()]

@@ -36,6 +36,6 @@
 .idea/
 .vscode/
 
-# Agent-local verification evidence
+# Agent-local working files and verification evidence
 /.omo/
 /.user/

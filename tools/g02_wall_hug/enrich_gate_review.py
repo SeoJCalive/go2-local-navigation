@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import numpy as np
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 OUT=ROOT/"offline-gate-review"
 rows=json.loads((OUT/"all-accepted-edges.json").read_text())
 sources={6:ROOT/"attempts/06/karto-scans.jsonl",

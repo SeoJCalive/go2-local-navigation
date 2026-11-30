@@ -7,7 +7,7 @@ import re
 import subprocess
 import yaml
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 PROJECT=ROOT.parents[2]
 BASELINE="4c2b94cb2e1aad563079944f9b2ea9bfec23e43a"
 run=json.loads((ROOT/"result.json").read_text())

@@ -2,7 +2,7 @@
 import csv
 import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
 OUT=ROOT/"offline-gate-review"
 rows=json.loads((OUT/"all-accepted-edges.json").read_text())
 summary=json.loads((OUT/"gate-comparison.json").read_text())

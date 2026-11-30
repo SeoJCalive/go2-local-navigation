@@ -8,3 +8,6 @@ MuJoCo 회귀는 추적된
 기존 W04 원시 결과는 `.omo/evidence/w04-boundaries`에 보존한다.
 `launch_test_support.py`는 core 시험이 설치 launch의 argument·condition·typed
 parameter를 실제로 평가할 때 사용하며 ROS process를 시작하지 않는다.
+
+과거 G02 분석·관찰·재생 소스와 유지된 GUI 의존성의 위치는
+[`g02_wall_hug`](g02_wall_hug/README.md)에서 확인한다.

@@ -2,8 +2,11 @@
 
 소유자가 G02 분석 종료를 선택했다. 공유 sigma는 소스·설치본 모두 3.0으로
 복원했으며 새 gate 구현·재생·GUI는 실행하지 않는다. 최종 결과·제품 변경 범위·
-미해결 사항은 [G02 결과](../../../docs/stabilization-2026-11/G02_WALL_HUG.md)를 따른다.
+미해결 사항은 [G02 결과](../../docs/stabilization-2026-11/G02_WALL_HUG.md)를 따른다.
 아래는 당시 시험·진단의 기록이며 현재 수정 승인이나 실행 기준이 아니다.
+
+2026-11-30 소스 이전 후의 파일 위치는 [보존 안내](README.md)를 따른다.
+아래 상대 raw 경로와 당시 source 이름은 원래 `.omo/evidence/g02-wall-hug/` 기준이다.
 
 AGX의 전용 Xvfb·Mesa·Domain 41·lo와 실제 GUI executable을 사용하는 시험이다.
 simulation 결과이며 실물 동작의 근거가 아니다. 원래 simulator config는 직접 바꾸지
