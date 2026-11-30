@@ -72,7 +72,7 @@ def test_both_costmaps_and_dwb_use_nominal_policy_rectangle():
         "RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint",
         "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
     assert controller["ObstacleFootprint.scale"] == 0.2
-    assert controller["publish_evaluation"] is True
+    assert controller["publish_evaluation"] is False
 
 
 def test_source_height_covers_nominal_base_plane_and_rejects_ground():

@@ -69,8 +69,8 @@ controller_server:
       xy_goal_tolerance: 0.15
       trans_stopped_velocity: 0.02
       short_circuit_trajectory_evaluation: true
-      # Recording only: Humble publishes LocalPlanEvaluation on /evaluation.
-      publish_evaluation: true
+      # Diagnostic publication is disabled during normal navigation.
+      publish_evaluation: false
       stateful: true
       critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
       # Scale experiment; effective weight is resolution * scale = .01.
