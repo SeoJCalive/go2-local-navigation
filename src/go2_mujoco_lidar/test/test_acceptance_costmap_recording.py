@@ -8,8 +8,10 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from dwb_msgs.msg import CriticScore, LocalPlanEvaluation, TrajectoryScore
 from map_msgs.msg import OccupancyGridUpdate
 from nav_msgs.msg import OccupancyGrid
+from rcl_interfaces.msg import Log
 from rclpy.serialization import deserialize_message, serialize_message
 from sensor_msgs.msg import LaserScan
 
@@ -45,7 +47,7 @@ def test_full_and_updates_replay_losslessly_with_raw_scan(tmp_path):
     latest = {}
     recorder = CostmapRecording(node(), tmp_path, latest)
     assert {s[1] for s in recorder.subscriptions} == {
-        "/scan", "/global_costmap/costmap", "/global_costmap/costmap_updates",
+        "/scan", "/evaluation", "/rosout", "/global_costmap/costmap", "/global_costmap/costmap_updates",
         "/local_costmap/costmap", "/local_costmap/costmap_updates"}
     recorder.update("local_costmap", update())  # No baseline yet: keep the raw event.
     original = grid()
@@ -73,6 +75,42 @@ def test_full_and_updates_replay_losslessly_with_raw_scan(tmp_path):
             assert serialize_message(m) == serialize_message(scan)
     assert serialize_message(replay) == serialize_message(latest["local_costmap"])
     assert original.data != replay.data
+
+
+def test_evaluation_preserves_candidate_velocity_and_critic_scores(tmp_path):
+    recorder = CostmapRecording(node(), tmp_path, {})
+    message = LocalPlanEvaluation()
+    message.header.frame_id = "odom"
+    message.header.stamp.sec = 7
+    candidate = TrajectoryScore()
+    candidate.traj.velocity.x = .25
+    candidate.traj.velocity.theta = .5
+    candidate.scores = [
+        CriticScore(name="ObstacleFootprint", raw_score=123., scale=.01),
+        CriticScore(name="PathDist", raw_score=2., scale=.025)]
+    candidate.total = 1.28
+    message.twists = [candidate]
+    recorder.evaluation(message)
+    receipt = recorder.close()
+    row = json.loads((tmp_path / "costmap_scan.cdr.jsonl").read_text())
+    replay = deserialize_message(base64.b64decode(row["cdr"]), LocalPlanEvaluation)
+    assert serialize_message(replay) == serialize_message(message)
+    assert row["stamp"] == [7, 0] and row["received_sim_ns"] == 123
+    assert receipt["counts"] == {"/evaluation": 1}
+
+
+def test_shim_log_preserves_decision_and_receipt_clock(tmp_path):
+    recorder = CostmapRecording(node(), tmp_path, {})
+    message = Log(name="controller_server", msg="Robot is at the new path's rough heading, passing to controller")
+    message.stamp.sec = 5
+    recorder.shim(message)
+    recorder.shim(Log(name="controller_server", msg="Unrelated controller debug"))
+    receipt = recorder.close()
+    row = json.loads((tmp_path / "costmap_scan.cdr.jsonl").read_text())
+    replay = deserialize_message(base64.b64decode(row["cdr"]), Log)
+    assert replay == message
+    assert row["received_sim_ns"] == 123 and row["stamp"] == [5, 0]
+    assert receipt["counts"] == {"/rosout": 1}
 
 
 def test_rolling_baseline_replaces_previous_grid(tmp_path):

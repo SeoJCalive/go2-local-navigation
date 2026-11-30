@@ -69,11 +69,13 @@ controller_server:
       xy_goal_tolerance: 0.15
       trans_stopped_velocity: 0.02
       short_circuit_trajectory_evaluation: true
+      # Recording only: Humble publishes LocalPlanEvaluation on /evaluation.
+      publish_evaluation: true
       stateful: true
       critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
-      # Humble's default critic scale; effective weight is resolution * scale.
+      # Scale experiment; effective weight is resolution * scale = .01.
       # Keep BaseObstacle's center-cell check and add the rotated polygon border.
-      ObstacleFootprint.scale: 1.0
+      ObstacleFootprint.scale: 0.2
 
 bt_navigator:
   ros__parameters:

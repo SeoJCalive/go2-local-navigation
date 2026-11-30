@@ -4,6 +4,7 @@ simulator/RL/FIFO bridge는 별도 process다. 필수 tf2 prefix, simulator PID,
 localization 지도와 pose를 검증한 뒤에만 node를 시작한다. domain lock은 launch
 수명 동안 유지한다. mode 전환은 이전 launch의 완전 종료 후 새 launch로 수행한다.
 localization 종료는 Nav2 → localization lifecycle을 먼저 FINALIZED로 만든다.
+controller_server DEBUG는 설치된 rotation shim의 진입·인계·예외 기록을 보존한다.
 mapping은 workspace source 순서로 선택된 전용 SLAM overlay에 1 m gate를 전달한다.
 simulation 순차 matcher smear만 .03 m로 줄인다. 실물 공통 YAML은 유지한다.
 그 뒤 입력에 signal을 보내 /clock 중단 뒤 TF ROS-time timeout이 멈추는 일을 막는다.
@@ -110,6 +111,8 @@ def _start(context):
             actions.append(Node(
                 package=package, executable=executable, name=name,
                 prefix=prefix, output="screen",
+                arguments=["--ros-args", "--log-level", "controller_server:=debug"]
+                if name == "controller_server" else [],
                 parameters=[str(share / "config/saved_map_localization.yaml"),
                             parameters, {"use_sim_time": True}, overrides],
                 remappings=[("cmd_vel", "/go2_nav2/shadow_cmd_vel")]))
