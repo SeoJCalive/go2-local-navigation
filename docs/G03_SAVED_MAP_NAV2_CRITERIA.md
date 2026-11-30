@@ -3,6 +3,11 @@
 2026-11-28 소유자가 승인한 simulation 한 번의 판정 기준이다.
 이 문서를 구현과 실행보다 먼저 독립 commit한다. 실물 로봇은 사용하지 않는다.
 
+2026-11-30 직사각형 비교의 실행 조건은 별도 위키 사전등록을 따른다.
+아래 `.42 m` 원형 조건은 당시 기록으로 보존한다. 현재 모든 simulation 코스의
+global/local footprint는 `go2_nav2/README.md`에 설명한 명목 직사각형과 padding `.05 m`다.
+기존 clearance `.10 m`와 접촉·낙상·소유권·종료 기준은 그대로 유지한다.
+
 - source: `f21af4de6744fe882a1b6e3712d479e77fd19504`.
 - mode: 기존 acceptance headless physics → 동일 RL → 공개 localization launch
   → 기존 Nav2 → `/go2_nav2/shadow_cmd_vel` → 기존 0.25 s watchdog FIFO bridge.
