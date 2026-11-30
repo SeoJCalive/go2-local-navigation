@@ -1,9 +1,9 @@
 <!-- 목적: 단위 안정화 실험의 입력·결과·한계 탐색. 링크를 통해 당시 증거로 이동하며
-현재 실행 절차는 root README/SIM_SESSION을 따른다. -->
+현재 실행 절차는 DEVELOPMENT/SIM_SESSION을 따른다. -->
 # 2026년 11월 simulation 안정화 기록
 
 변경 이유, 당시 검증 결과와 남은 경계를 조회할 때 사용한다.
-현재 실행은 [루트 README](../../README.md)와
+현재 실행은 [개발·실행 안내](../DEVELOPMENT.md)와
 [SIM_SESSION](../../src/go2_nav2/SIM_SESSION.md)을 따른다.
 각 기록의 package 경로·caller·미해결 항목은 해당 단위 시점의 사실이다.
 

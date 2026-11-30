@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="350" viewBox="0 0 1440 350" role="img" aria-labelledby="title desc">
+  <title id="title">From LiDAR mapping to saved-map navigation</title>
+  <desc id="desc">LiDAR feeds SLAM, which saves a map. In localization mode AMCL uses the map, NavFn and DWB generate velocity, a separate FIFO bridge supplies MuJoCo joystick inputs, and an external RL policy walks the robot.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#74868a"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#213538}
+      .label{font-size:24px;font-weight:700}
+      .sub{font-size:18px;fill:#52696d}
+      .box{fill:#f2f7f6;stroke:#bed6d0;stroke-width:1.5}
+      .line{stroke:#74868a;stroke-width:2.5;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1440" height="350" rx="8" fill="#ffffff"/>
+  <text x="24" y="34" class="sub">MAPPING</text>
+  <g text-anchor="middle">
+    <rect class="box" x="24" y="58" width="220" height="82" rx="7"/>
+    <text class="label" x="134" y="92">LiDAR</text><text class="sub" x="134" y="119">Simulated scan</text>
+    <rect class="box" x="304" y="58" width="240" height="82" rx="7"/>
+    <text class="label" x="424" y="92">SLAM Toolbox</text><text class="sub" x="424" y="119">Build the map</text>
+    <rect x="604" y="58" width="250" height="82" rx="7" fill="#007e6e"/>
+    <text x="729" y="92" font-size="24" font-weight="700" style="fill:white">Saved map</text>
+    <text x="729" y="119" font-size="18" style="fill:#e4f6f1">YAML + PGM</text>
+  </g>
+  <path class="line" d="M244 99H296"/><path class="line" d="M544 99H596"/>
+  <path class="line" d="M854 99H916V183H134V214"/>
+  <text x="952" y="94" class="sub">Save once, reload for localization.</text>
+  <text x="952" y="122" class="sub">Scan + odometry also feed AMCL.</text>
+  <text x="1044" y="208" class="sub">NAVIGATION</text>
+  <g text-anchor="middle">
+    <rect class="box" x="24" y="224" width="220" height="82" rx="7"/>
+    <text class="label" x="134" y="258">AMCL</text><text class="sub" x="134" y="285">Localize on the map</text>
+    <rect class="box" x="304" y="224" width="300" height="82" rx="7"/>
+    <text class="label" x="454" y="258">NavFn + DWB</text><text class="sub" x="454" y="285">Plan + velocity command</text>
+    <rect class="box" x="664" y="224" width="320" height="82" rx="7"/>
+    <text class="label" x="824" y="258">FIFO bridge</text><text class="sub" x="824" y="285">Velocity → joystick inputs</text>
+    <rect class="box" x="1044" y="224" width="370" height="82" rx="7"/>
+    <text class="label" x="1229" y="258">RL walking policy</text><text class="sub" x="1229" y="285">External · motion in MuJoCo</text>
+  </g>
+  <path class="line" d="M244 265H296"/><path class="line" d="M604 265H656"/><path class="line" d="M984 265H1036"/>
+  <text x="24" y="336" class="sub">Mapping and localization run in separate modes.</text>
+</svg>

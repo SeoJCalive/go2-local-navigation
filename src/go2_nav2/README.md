@@ -4,7 +4,7 @@ SLAM Toolbox·저장 지도 AMCL·Nav2 설정과 simulation 세션의 guard를 �
 입력 조합은 `go2_inputs`가 소유하며 직접 workspace runtime 의존성도 이 패키지
 하나다. 실물 Sport·obstacle·validation 실행을 포함하지 않는다.
 현재 simulation 절차는 [SIM_SESSION](SIM_SESSION.md), 전체 구조와 설치는
-[루트 README](../../README.md)를 따른다.
+[개발·빌드 안내](../../docs/DEVELOPMENT.md)를 따른다.
 
 | 경로 | 역할 |
 | --- | --- |
