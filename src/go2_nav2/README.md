@@ -32,16 +32,17 @@ static TF는 `description`이 소유한다.
 `nav2_mujoco.yaml`의 모든 simulation 코스는 정상 Down 정책 명목 자세의
 직사각형 `[[.340000,.194731],[-.383688,.194731],[-.383688,-.194731],[.340000,-.194731]]`
 및 padding `.05 m`를 global/local 양쪽에서 사용한다. inflation `.65 m/3.0`은 유지한다.
-DWB는 기존 BaseObstacle에 ObstacleFootprint를 더한다. scale `1.0`은
-[Humble 1.1.20 기본값](https://github.com/ros-navigation/navigation2/blob/1.1.20/nav2_dwb_controller/dwb_core/include/dwb_core/trajectory_critic.hpp#L101-L111)이며,
+DWB는 기존 BaseObstacle에 ObstacleFootprint를 더한다. scale은 `.2`이며
+[Humble 1.1.20 기본값 `1.0`](https://github.com/ros-navigation/navigation2/blob/1.1.20/nav2_dwb_controller/dwb_core/include/dwb_core/trajectory_critic.hpp#L101-L111)에서 낮췄다.
 [실효 가중치](https://github.com/ros-navigation/navigation2/blob/1.1.20/nav2_dwb_controller/dwb_critics/include/dwb_critics/obstacle_footprint.hpp#L65-L82)는
-resolution 곱인 `.05`다. 튜닝한 값이 아니다.
+resolution 곱인 `.01`이다.
 [RotationShim](https://github.com/ros-navigation/navigation2/blob/1.1.20/nav2_rotation_shim_controller/src/nav2_rotation_shim_controller.cpp#L316-L351)은
 local costmap의 `getRobotFootprint()`를 충돌 검사에 사용하므로 같은 padded polygon을 쓴다.
 NavFn은 방향을 검사하지 않으며 polygon 경계 검사도 연속 sweep이나 가동 다리 전체를
 보장하지 않는다. 명목 외피는 실측 주행 외피와 구분하고 native 매-step 여유로 별도 판정한다.
 
 정규 sim 진입점은 `go2_mujoco_lidar/go2_sim_navigation.launch.py`다.
+진단 시에만 `nav2_mujoco.yaml`의 `FollowPath.publish_evaluation`을 `true`로 바꾸고 launch의 controller Node에 `arguments=["--ros-args", "--log-level", "controller_server:=debug"]`를 복원한다.
 legacy SLAM launch의 `execution_mode=onboard`와 `use_sim_time=true` 기본값은
 별개의 조건이므로 live에서는 `use_sim_time=false`와 clock 부재를 명시적으로 확인한다.
 Domain 64 replay·65 합성 action·과거 Domain 0 정지 no-goal 관찰은 지도 정확도,
