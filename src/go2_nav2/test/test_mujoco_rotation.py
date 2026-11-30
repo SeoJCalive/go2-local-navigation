@@ -55,6 +55,25 @@ def test_bt_action_deadline_covers_control_cycle():
     assert bt["default_server_timeout"] / 1000 > required_seconds
 
 
+def test_both_costmaps_and_dwb_use_nominal_policy_rectangle():
+    config = yaml.safe_load(
+        (Path(__file__).parents[1] / "config/nav2_mujoco.yaml").read_text())
+    expected = [[.340000, .194731], [-.383688, .194731],
+                [-.383688, -.194731], [.340000, -.194731]]
+    for name in ("global_costmap", "local_costmap"):
+        costmap = config[name][name]["ros__parameters"]
+        assert "robot_radius" not in costmap
+        assert yaml.safe_load(costmap["footprint"]) == expected
+        assert costmap["footprint_padding"] == .05
+        assert costmap["inflation_layer"]["inflation_radius"] == .65
+        assert costmap["inflation_layer"]["cost_scaling_factor"] == 3.0
+    controller = config["controller_server"]["ros__parameters"]["FollowPath"]
+    assert controller["critics"] == [
+        "RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint",
+        "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+    assert controller["ObstacleFootprint.scale"] == 1.0
+
+
 def test_source_height_covers_nominal_base_plane_and_rejects_ground():
     config = yaml.safe_load(
         (Path(__file__).parents[1] / "config/nav2_mujoco.yaml").read_text())

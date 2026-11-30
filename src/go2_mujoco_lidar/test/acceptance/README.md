@@ -127,7 +127,8 @@ world yaw에 H3 변환 yaw를 더해 action에 보낸다. 별도 terminal yaw �
 동쪽 세 점만 `(5,-0.4) → (6.7,-0.4) → (5,-0.4)`로 옮겨 island를 피한다.
 중앙 8점 비교는 `--route "$A/route_central8.json"`으로 선택한다.
 `route_clearance.py --world <MJCF> --route "$A/route.json"`은 현재 world의
-box/cylinder와 반지름 0.42 m footprint를 대조한다. 0.01 m 이하 간격의 표본에
+box/cylinder와 별도 route 진단의 고정 반지름 0.42 m를 대조한다. 현재 Nav2의
+직사각형 footprint를 읽는 검사는 아니다. 0.01 m 이하 간격의 표본에
 반 간격을 더 빼 연속 직선 경로의 보수적 여유 하한을 보고한다.
 이 값은 계획 중심선 기준이다. 실제 tracking 오차와 다리 움직임은
 `contacts.csv`의 매 step 관측으로 별도 검증한다.
@@ -153,7 +154,8 @@ FINALIZED 확인이 빠지거나 lifecycle 종료 오류가 있으면 종합 판
 기립/낙상·ownership·TF·종료 기준도 유지한다.
 `box_evidence`는 기존 CDR full+update를 재구성해 실제 stamp의 기록 TF와
 scan hit에 맞는 양쪽 costmap lethal 100, static free ROI와 이후 global path를 검사한다.
-run 2의 plan-BOX 유클리드 거리 기준은 `.395 m`다 (`robot_radius .42 - .05/2`).
+run 2의 plan-BOX 유클리드 거리 기준은 `.395 m`다 (당시 `robot_radius .42 - .05/2`).
+현재 직사각형 simulation 설정과 구별되는 고정 박스 회귀 기준으로 보존한다.
 이는 이전 데이터를 본 뒤 `.43 m`에서 완화한 기준이며 기존 FAIL을 재분류하지 않는다.
 native `--check-box-geometry`는 DDS/physics step 없이 같은 `-s` world와
 측정 obstacle 목록으로 원점/박스 내부 알려진 pose의 여유·접촉을 확인한다.

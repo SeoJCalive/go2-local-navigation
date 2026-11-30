@@ -70,7 +70,10 @@ controller_server:
       trans_stopped_velocity: 0.02
       short_circuit_trajectory_evaluation: true
       stateful: true
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      # Humble's default critic scale; effective weight is resolution * scale.
+      # Keep BaseObstacle's center-cell check and add the rotated polygon border.
+      ObstacleFootprint.scale: 1.0
 
 bt_navigator:
   ros__parameters:
@@ -105,7 +108,8 @@ global_costmap:
       use_sim_time: true
       global_frame: "map"
       robot_base_frame: "base"
-      robot_radius: 0.42
+      footprint: "[[0.340000, 0.194731], [-0.383688, 0.194731], [-0.383688, -0.194731], [0.340000, -0.194731]]"
+      footprint_padding: 0.05
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
@@ -140,7 +144,8 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.42
+      footprint: "[[0.340000, 0.194731], [-0.383688, 0.194731], [-0.383688, -0.194731], [0.340000, -0.194731]]"
+      footprint_padding: 0.05
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
