@@ -16,7 +16,7 @@ from PIL import Image
 from async_capture import AsyncCapture
 
 ROOT=Path(__file__).resolve().parent
-sys.path.insert(0,str(ROOT.parents[2]/"src/go2_mujoco_lidar/test/acceptance"))
+sys.path.insert(0,str(ROOT.parents[4]/"src/go2_mujoco_lidar/test/acceptance"))
 from owned_processes import OwnedProcesses
 
 saved=dict(os.environ)
@@ -139,5 +139,5 @@ with tempfile.TemporaryDirectory(prefix="g02-async-unit-") as directory:
         os.environ.clear()
         os.environ.update(saved)
 summary["residue"]=[]
-(ROOT/"async-driver-unit.json").write_text(json.dumps(summary,indent=2))
+(ROOT.parents[4]/".omo/evidence/g02-wall-hug/async-driver-unit.json").write_text(json.dumps(summary,indent=2))
 print("ASYNC_CAPTURE_DRIVER_PASS "+json.dumps(summary))

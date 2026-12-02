@@ -12,7 +12,7 @@ import time
 import numpy as np
 
 import rclpy
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[5]/".omo/evidence/g02-wall-hug"
 PROJECT=ROOT.parents[2]
 ACCEPTANCE=PROJECT/"src/go2_mujoco_lidar/test/acceptance"
 sys.path.insert(0,str(ACCEPTANCE))

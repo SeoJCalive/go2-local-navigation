@@ -1,5 +1,5 @@
 // Independent 10cm placement: wall near face y=.95; robot far face y=.85.
-#include "../../.omo/evidence/g02-wall-hug/clearance_2d.h"
+#include "../../src/go2_mujoco_lidar/test/wall_hug/harness/clearance_2d.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>

@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 import re
 
-tree=ast.parse((Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug/gui_run.py").read_text())
+tree=ast.parse((Path(__file__).resolve().parents[2]/"src/go2_mujoco_lidar/test/wall_hug/harness/gui_run.py").read_text())
 definition=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="LoopEvents")
 scope={"re":re}
 exec(compile(ast.Module(body=[definition],type_ignores=[]),"LoopEvents","exec"),scope)

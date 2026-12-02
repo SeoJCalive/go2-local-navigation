@@ -14,6 +14,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[3]
 ROOT = PROJECT / ".omo/evidence/g02-wall-hug"
+SOURCE = HERE / "harness"
 
 
 def replace_once(source, old, new):
@@ -22,7 +23,7 @@ def replace_once(source, old, new):
     return source.replace(old, new, 1)
 
 
-source = (ROOT / "gui_run.py").read_text()
+source = (SOURCE / "gui_run.py").read_text()
 source = replace_once(source, "capture_service=None",
                       "capture_service=None\nvideo_service=None")
 source = replace_once(source, "global capture_service,pad_process",
@@ -45,12 +46,11 @@ source = replace_once(
     source, "벽면 근접 매핑 시작; 임계값 파일 고정",
     "1.0 m 게이트·smear .03 runtime 벽면 매핑 시작; GT 보정 기준·동일 경로")
 source = replace_once(
-    source, 'tree = ast.parse((OLD / "owner_gui.py").read_text())',
+    source, 'helper = (OLD / "owner_gui.py").read_text()',
     'helper = (OLD / "owner_gui.py").read_text()\n'
     'helper = helper.replace(\'capture_process = start("live-capture", '
     '[sys.executable, str(ROOT/"live_capture.py"), str(ROOT)])\', '
-    '\'capture_process = None\')\n'
-    'tree = ast.parse(helper)')
+    '\'capture_process = None\')\n')
 source = replace_once(
     source, 'for name in ("karto-scans.jsonl","karto-edges.jsonl","karto-candidates.jsonl"):\n'
     '        (ROOT/name).write_text("")',
@@ -68,7 +68,7 @@ source = replace_once(
     'for name in ("correlation_search_space_smear_deviation",'
     '"loop_closure_max_odom_distance","loop_match_maximum_variance_coarse",')
 source = replace_once(
-    source, 'str(ROOT/"pad_driver.py")', 'str(Path(__runtime_modules__)/"pad_driver.py")')
+    source, 'str(SOURCE/"pad_driver.py")', 'str(Path(__runtime_modules__)/"pad_driver.py")')
 source = replace_once(
     source, '    metrics["passed"]=(metrics["normal_profile_offset_m"]["p95"]<=.05 and\n'
     '        metrics["normal_profile_offset_m"]["max"]<=.15 and\n'
@@ -105,15 +105,15 @@ if hashlib.sha256(route.read_bytes()).hexdigest() != (
         "8b9cbeb85a44c795137447e8350b46aadba1fd21288497dbb1ec12a88207246e"):
     raise RuntimeError("G02 attempt-6 route hash changed")
 receipt = dict(
-    original_gui_sha256=hashlib.sha256((ROOT / "gui_run.py").read_bytes()).hexdigest(),
+    original_gui_sha256=hashlib.sha256((SOURCE / "gui_run.py").read_bytes()).hexdigest(),
     route_sha256=hashlib.sha256(route.read_bytes()).hexdigest(),
     runtime_overlay=str(PROJECT / "third_party/slam_toolbox/install/slam_toolbox"),
     parameter_max_odom_distance_m=1.0,
     driver=str(HERE / "pad_driver.py"), capture=str(HERE / "async_capture.py"))
 (PROJECT / ".omo/evidence/loop-gate-runtime/gui-receipt.json").write_text(
     json.dumps(receipt, indent=2) + "\n")
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(SOURCE))
 sys.path.insert(0, str(HERE))
-scope = {"__name__": "__main__", "__file__": str(ROOT / "gui_run.py"),
+scope = {"__name__": "__main__", "__file__": str(SOURCE / "gui_run.py"),
          "__runtime_modules__": str(HERE)}
-exec(compile(source, str(ROOT / "gui_run.py"), "exec"), scope)
+exec(compile(source, str(SOURCE / "gui_run.py"), "exec"), scope)

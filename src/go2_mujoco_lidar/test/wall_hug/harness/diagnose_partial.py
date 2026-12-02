@@ -21,7 +21,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from geometry import distance,obstacles
 
-ROOT=Path(__file__).resolve().parent
+SOURCE=Path(__file__).resolve().parent
+ROOT=SOURCE.parents[4]/".omo/evidence/g02-wall-hug"
 PROJECT=ROOT.parents[2]
 OUT=ROOT/"diagnosis-5"
 OUT.mkdir(exist_ok=True)
@@ -31,7 +32,7 @@ inputs=["result.json","physics-truth.csv","physics-contacts.csv","physics-geoms.
         "clearance_2d.h","geometry.py","diagnose_partial.py"]
 manifest={}
 for name in inputs:
-    source=ROOT/name
+    source=(SOURCE if Path(name).suffix in (".py",".cpp",".h") else ROOT)/name
     shutil.copy2(source,OUT/name)
     digest=hashlib.sha256()
     with source.open("rb") as stream:

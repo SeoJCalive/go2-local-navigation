@@ -80,8 +80,6 @@ def test_gui_verifier_selects_native_argv0_and_owned_session():
 
 
 def test_gui_template_uses_calibrated_gates_after_confirmed_route():
-    if not (PROJECT / ".omo/evidence/g02-wall-hug/gui_run.py").is_file():
-        pytest.skip("preserved AGX GUI helper absent; no simulator is started")
     path = ROOT / "wall_hug/runtime_gui.py"
     body = []
     for statement in ast.parse(path.read_text()).body:

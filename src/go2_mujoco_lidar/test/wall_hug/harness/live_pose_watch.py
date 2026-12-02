@@ -15,7 +15,7 @@ import select
 import signal
 import time
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[5]/".omo/evidence/g02-wall-hug"
 run=json.loads((ROOT/"result.json").read_text())
 attempt=run["attempt"]
 yaw,tx,ty=run["saved_map_world_transform"]
