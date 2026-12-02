@@ -70,7 +70,7 @@ def main():
     args = parser.parse_args()
     if os.environ.get("ROS_DOMAIN_ID") != "41" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
         raise RuntimeError("W03 verification requires Domain 41 and localhost only")
-    config = Path(__file__).with_name("cyclonedds_w03.xml").resolve()
+    config = Path(__file__).with_name("cyclonedds_bringup.xml").resolve()
     if os.environ.get("CYCLONEDDS_URI") != config.as_uri():
         raise RuntimeError("W03 dedicated discovery config required")
     output = Path(args.output).resolve()

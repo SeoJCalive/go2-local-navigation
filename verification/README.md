@@ -6,7 +6,7 @@
 반복 참조 인덱스 역할만 한다.
 
 현재 simulation 실행은 [개발·실행 안내](../docs/DEVELOPMENT.md), 2026-11 안정화 결과는
-[안정화 색인](../docs/stabilization-2026-11/README.md)을 따른다.
+[안정화 색인](../docs/history/README.md)을 따른다.
 아래 단계와 8월 기록은 당시 증거이며 현재 source inventory와 구분한다.
 9월 미추적 실험은 [archive index](archive-index.md)에서 보존 위치와 manifest를 찾는다.
 `structured/project_manifest.yaml`의 package inventory만 현재 source 10개를

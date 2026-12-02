@@ -8,8 +8,8 @@ recorded_at: "2026-08-23"
 provenance:
   kind: "official_reference_observed_onboard_project_accepted_mapping"
   derived_from:
-    - "/home/tjwocjf0915/research/Go2/CURRENT.md"
-    - "/home/tjwocjf0915/research/Go2/records/migrations/go2_agx_software_stability_20260821.yaml"
+    - "CURRENT.md (private research log, not in this repo)"
+    - "records/migrations/go2_agx_software_stability_20260821.yaml (private research log, not in this repo)"
   physical_execution: "not_run"
   direct_onboard_verification: "static_tf_bringup_verified"
   latest_odometry_adapter_runtime: "odom_adapter_verified_teardown_completed"
@@ -31,13 +31,13 @@ provenance:
     status: "verified_onboard_static_tf_bringup"
 source_refs:
   - source_id: "CURRENT-GO2-AGX-20260822"
-    path: "/home/tjwocjf0915/research/Go2/CURRENT.md"
+    path: "CURRENT.md (private research log, not in this repo)"
     role: "현재 AGX 환경 요약"
   - source_id: "GO2-AGX-TF-PROBE-20260823"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_agx_tf_frame_probe_20260823.yaml"
+    path: "records/experiments/go2_agx_tf_frame_probe_20260823.yaml (private research log, not in this repo)"
     role: "이번 AGX read-only TF frame probe"
   - source_id: "GO2-AGX-TF-PROBE-FOLLOWUP-20260823"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_agx_tf_frame_probe_followup_20260823.yaml"
+    path: "records/experiments/go2_agx_tf_frame_probe_followup_20260823.yaml (private research log, not in this repo)"
     role: "wrapper·direct discovery 기반 TF frame probe 후속 결과"
   - source_id: "NAV2-TF-REQUIREMENTS"
     path: "https://docs.nav2.org/setup_guides/transformation/setup_transforms.html"
@@ -53,7 +53,7 @@ source_refs:
     role: "AGX·센서 프로젝트의 Go2 description 비교 자료"
 
   - source_id: "GO2-LOCAL-NAVIGATION-ODOM-FRAME-MAPPING-20260823"
-    path: "/home/tjwocjf0915/research/Go2/records/decisions/go2_local_navigation_odom_frame_mapping_20260823.yaml"
+    path: "records/decisions/go2_local_navigation_odom_frame_mapping_20260823.yaml (private research log, not in this repo)"
     role: "base_link to base project mapping과 odom owner 결정"
 
 frames:

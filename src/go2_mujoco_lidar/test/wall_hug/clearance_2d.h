@@ -1,6 +1,6 @@
 // Purpose/flow: project MuJoCo collision geometry to analytic horizontal support envelopes.
 // Inputs: model/data and world/robot geom IDs; output: signed clearance in metres.
-// External contract: MuJoCo 3.3.6 geometry enums; see README.md and G02_WALL_HUG.md.
+// External contract: MuJoCo 3.3.6 geometry enums; see README.md and wall-follow-mapping.md.
 // Caveat: conservative rectangles near corners; negative clearance is not physical contact.
 // Analytic horizontal collision envelopes. No CCD calls and no physics changes.
 // Boxes use projected half-extents; capsules/cylinders use their exact support

@@ -3,7 +3,7 @@
 Promoted numerical algorithms from compare_recorded_gates.py/enrich_gate_review.py
 (123f8b7); raw edge/candidate/scan streams and qpos/serialized odom produce measured
 relative-pose errors, covariance/chain checks and a comparison table. CLI outputs
-JSON with runtime. No ROS/MuJoCo imports. See README.md and G02_WALL_HUG.md.
+JSON with runtime. No ROS/MuJoCo imports. See README.md and wall-follow-mapping.md.
 Attempt-6 candidate chains came from recorded-prior engine replay; attempt-7
 odometry/fine covariance were not saved. Gate replay does not optimize a new graph.
 """

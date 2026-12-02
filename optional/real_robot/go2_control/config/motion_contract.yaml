@@ -12,19 +12,19 @@ provenance:
   command_publication: false
 source_refs:
   - source_id: "GO2-LOCAL-NAVIGATION-MOTION-INTERFACE-PROBE-20260826"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_motion_interface_probe_20260826.yaml"
+    path: "records/experiments/go2_local_navigation_motion_interface_probe_20260826.yaml (private research log, not in this repo)"
     role: "현재 AGX topic·message·QoS read-only 관찰"
   - source_id: "UNITREE-ROS2-PINNED-668D1EC5"
     path: "https://github.com/unitreerobotics/unitree_ros2/tree/668d1ec5a05d1c38d3306bdca7d59f2ba3581a88"
     role: "Move·StopMove API ID와 Request parameter schema 공식 저장소 근거"
   - source_id: "UNITREE-SUPPORT-MOTION-V2"
-    path: "/home/tjwocjf0915/research/Go2/sources/official/sdk/raw_snapshots/2026-08-03/motion_services_interface_v2__6_814_en.md"
+    path: "sources/official/sdk/raw_snapshots/2026-08-03/motion_services_interface_v2__6_814_en.md (private research snapshot, not in this repo)"
     role: "Move 공식 범위·robot coordinate·1초 유지·filter 및 stop 권고"
   - source_id: "GO2-LOCAL-NAVIGATION-MOTION-DRY-RUN-20260827"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_motion_adapter_dry_run_20260827.yaml"
+    path: "records/experiments/go2_local_navigation_motion_adapter_dry_run_20260827.yaml (private research log, not in this repo)"
     role: "닫힌 이중 gate, clamp, watchdog와 preview 비동작 실행 근거"
   - source_id: "GO2-LOCAL-NAVIGATION-INTEGRATED-PREFLIGHT-20260827"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_integrated_preflight_20260827.yaml"
+    path: "records/experiments/go2_local_navigation_integrated_preflight_20260827.yaml (private research log, not in this repo)"
     role: "전체 stack에서 닫힌 gate와 command publisher 부재를 확인한 근거"
 input:
   topic: "/go2_control/cmd_vel_candidate"

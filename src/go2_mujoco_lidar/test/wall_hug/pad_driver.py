@@ -1,7 +1,7 @@
 """Maintained G02 independent 20 ms driver; inherited read-only memory and pad descriptors to trace/status JSON; promoted from commit 123f8b7 evidence.
 
 Inputs and outputs follow the functions below; see README.md in this directory
-and docs/stabilization-2026-11/G02_WALL_HUG.md for provenance and limitations.
+and docs/history/wall-follow-mapping.md for provenance and limitations.
 Simulation/offline diagnostics only; real robot safety is unconfirmed.
 """
 """Run only qpos feedback and FIFO pad control on a 20 ms absolute schedule.

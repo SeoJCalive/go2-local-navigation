@@ -15,7 +15,7 @@ provenance:
   interpretation_rule: "승인, 실제 측정, 임계값 확정 전에는 observed와 unverified를 분리"
 source_refs:
   - source_id: "CURRENT-GO2-AGX-20260827"
-    path: "/home/tjwocjf0915/research/Go2/CURRENT.md"
+    path: "CURRENT.md (private research log, not in this repo)"
     role: "현재 제어 경계와 미확인 축·제동 조건"
   - source_id: "MOTION-CONTRACT"
     path: "../../src/go2_control/config/motion_contract.yaml"
@@ -25,7 +25,7 @@ source_refs:
     role: "candidate, preview, odom read-only future trial record 도구"
   - source_id: "TRIAL-RECORDER-READONLY-QA"
     record_id: "go2-local-navigation-trial-recorder-readonly-qa-20260827"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_trial_recorder_readonly_qa_20260827.yaml"
+    path: "records/experiments/go2_local_navigation_trial_recorder_readonly_qa_20260827.yaml (private research log, not in this repo)"
     role: "실제 odometry 수신, control publisher 부재와 clean shutdown 근거"
   - source_id: "FINAL-MOUNT-PLAN"
     record_id: "go2-local-navigation-final-mount-acceptance-20260827"

@@ -2,11 +2,11 @@
 
 2026-11-25 승인된 후속 작업의 구현 범위·검증 근거·남은 한계를 조회할 때 사용한다.
 실행 명령과 파일별 입력/출력은 [하니스 runbook](../../src/go2_mujoco_lidar/test/wall_hug/README.md),
-원래 오연결 관측은 [G02 기록](G02_WALL_HUG.md)이 소유한다. 기준 source는
+원래 오연결 관측은 [G02 기록](wall-follow-mapping.md)이 소유한다. 기준 source는
 `cleanup/sim-stabilization`의 `2087585`, 승격한 원본은 `123f8b7`이다.
 
 이 문서의 replay는 고정 후보 재판정이다. 이후 추가 승인한 실제 Karto/Ceres
-재최적화·gate 실험과 그 정식 검사는 [counterfactual 결과](G02_COUNTERFACTUAL_REPLAY.md)를 따른다.
+재최적화·gate 실험과 그 정식 검사는 [counterfactual 결과](loop-gate-replay.md)를 따른다.
 
 ## 편입 범위
 

@@ -46,12 +46,12 @@ cmake -S src/go2_mujoco_lidar/test/headless -B /tmp/w02-headless-build \
   -DCMAKE_BUILD_TYPE=Release
 cmake --build /tmp/w02-headless-build -j 4
 export ROS_DOMAIN_ID=1 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_w02.xml"
+export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_state_contract.xml"
 python3 src/go2_mujoco_lidar/test/headless/verify_runtime.py \
   --simulator /tmp/w02-headless-build/w02_headless \
   --lidar /tmp/w02-install/go2_mujoco_lidar/lib/go2_mujoco_lidar/mujoco_lidar_node \
   --model "$UNITREE_MUJOCO_ROOT/unitree_robots/go2/scene_terrain.xml" \
-  --dds-config "$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_w02.xml" \
+  --dds-config "$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_state_contract.xml" \
   --output "$PWD/.omo/evidence/w02-state-runtime"
 ```
 
@@ -110,7 +110,7 @@ cmake -S src/go2_mujoco_lidar/test/headless -B /tmp/w03-headless-build \
 cmake --build /tmp/w03-headless-build --target w03_headless -j 4
 source /tmp/w03-install/setup.bash
 export ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_w03.xml"
+export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_bringup.xml"
 colcon --log-base /tmp/w03-log test \
   --build-base /tmp/w03-build --install-base /tmp/w03-install \
   --packages-select go2_mujoco_lidar --event-handlers console_direct+

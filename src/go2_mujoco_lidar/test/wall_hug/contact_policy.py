@@ -1,7 +1,7 @@
 """Maintained G02 integer microsecond contact and motion abort classifiers; CSV adapter to violation and metrics; promoted from commit 123f8b7 evidence.
 
 Inputs and outputs follow the functions below; see README.md in this directory
-and docs/stabilization-2026-11/G02_WALL_HUG.md for provenance and limitations.
+and docs/history/wall-follow-mapping.md for provenance and limitations.
 Simulation/offline diagnostics only; real robot safety is unconfirmed.
 """
 import math

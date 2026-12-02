@@ -7,15 +7,15 @@ motion gate는 구현하지 않았으며 새 gate 재생과 GUI를 추가 실행
 이 문서는 simulation 결과이며 실장비 성능을 증명하지 않는다.
 
 2026-11-25 후속 승인으로 하니스 단위 검사와 고정 후보 기록 재생을 정식 테스트에
-편입했다. [편입 결과](G02_FORMAL_TESTS.md)와 [실행 방법](../../src/go2_mujoco_lidar/test/wall_hug/README.md)을 따른다.
+편입했다. [편입 결과](mapping-regression-tests.md)와 [실행 방법](../../src/go2_mujoco_lidar/test/wall_hug/README.md)을 따른다.
 이 후속 작업은 새 gate 구현이나 새 graph/GUI 실행을 포함하지 않는다.
 
 같은 날 추가 승인한 실제 엔진 재최적화·gate 비교는
-[counterfactual replay 결과](G02_COUNTERFACTUAL_REPLAY.md)가 소유한다.
+[counterfactual replay 결과](loop-gate-replay.md)가 소유한다.
 아래 구현 중단·고정 후보 재판정 설명은 그 추가 승인 전 단계의 범위다.
 후속 구현은 오프라인 전용 prefix와 새 브랜치에만 있으며 sigma 3.0과 공유 설치를 유지한다.
 
-소스의 보존 위치와 증거 경로는 [G02 하니스](../../tools/g02_wall_hug/README.md)를 따른다.
+소스의 보존 위치와 증거 경로는 [G02 하니스](../../tools/wall_follow_mapping/README.md)를 따른다.
 아래 원시 파일은 이 저장소의 비추적 증거 경로로 연결하며 본문에 복제하지 않는다.
 
 ## 고정한 시험과 수정 전 결과
@@ -51,13 +51,13 @@ motion gate는 구현하지 않았으며 새 gate 재생과 GUI를 추가 실행
 
 | 실행 | 관찰·종료 사유 | 근거 |
 |---|---|---|
-| 1 | 주행 전 DDS 준비 timeout. 시험 XML discovery tag와 GUI SDK 기본 tag 불일치 | [01 결과](../../.omo/evidence/g02-wall-hug/attempts/01/result.json) |
-| 2 | sim 41.958 s, north_band_mid의 22 µm 스침을 당시 접촉 0 기준으로 중단 | [02 결과](../../.omo/evidence/g02-wall-hug/attempts/02/result.json) |
-| 3 | index 1에서 목표 4.7 cm 잔차. 점 수렴의 작은 속도 명령이 RL deadband에 걸려 중단 | [03 결과](../../.omo/evidence/g02-wall-hug/attempts/03/result.json) |
-| 4 | 코너 저속 명령에서 25초간 arc 4 cm 미만 진행으로 중단. 이후 gait 하한 보정 | [04 결과](../../.omo/evidence/g02-wall-hug/attempts/04/result.json) |
-| 5 | 약 55%, sim 947.458 s, south_band_mid/FL_calf 약 5.925 mm·6 ms tap을 당시 instant 5 mm 기준으로 중단. 부분 지도 오연결과 6~8초 촬영 block 발견 | [05 결과](../../.omo/evidence/g02-wall-hug/attempts/05/result.json), [부분 진단](../../.omo/evidence/g02-wall-hug/diagnosis-5/) |
-| 6 | 독립 capture/driver와 갱신 접촉 정책으로 전체 경로 완주. 지도 정확도 실패, 근접 Nav2 단계 미실행 | [06 결과](../../.omo/evidence/g02-wall-hug/attempts/06/result.json), [지도 지표](../../.omo/evidence/g02-wall-hug/attempts/06/map-metrics.json) |
-| 7 | 실제 sigma 0.19에서도 새 오연결. sim 420.368 s에 사용자 지시로 종료 | [동결 07 결과](../../.omo/evidence/g02-wall-hug/offline-gate-review/attempt-7/result.json) |
+| 1 | 주행 전 DDS 준비 timeout. 시험 XML discovery tag와 GUI SDK 기본 tag 불일치 | 01 결과 (`.omo/evidence/g02-wall-hug/attempts/01/result.json`, private research artifact) |
+| 2 | sim 41.958 s, north_band_mid의 22 µm 스침을 당시 접촉 0 기준으로 중단 | 02 결과 (`.omo/evidence/g02-wall-hug/attempts/02/result.json`, private research artifact) |
+| 3 | index 1에서 목표 4.7 cm 잔차. 점 수렴의 작은 속도 명령이 RL deadband에 걸려 중단 | 03 결과 (`.omo/evidence/g02-wall-hug/attempts/03/result.json`, private research artifact) |
+| 4 | 코너 저속 명령에서 25초간 arc 4 cm 미만 진행으로 중단. 이후 gait 하한 보정 | 04 결과 (`.omo/evidence/g02-wall-hug/attempts/04/result.json`, private research artifact) |
+| 5 | 약 55%, sim 947.458 s, south_band_mid/FL_calf 약 5.925 mm·6 ms tap을 당시 instant 5 mm 기준으로 중단. 부분 지도 오연결과 6~8초 촬영 block 발견 | 05 결과 (`.omo/evidence/g02-wall-hug/attempts/05/result.json`, private research artifact), 부분 진단 (`.omo/evidence/g02-wall-hug/diagnosis-5/`, private research artifact) |
+| 6 | 독립 capture/driver와 갱신 접촉 정책으로 전체 경로 완주. 지도 정확도 실패, 근접 Nav2 단계 미실행 | 06 결과 (`.omo/evidence/g02-wall-hug/attempts/06/result.json`, private research artifact), 지도 지표 (`.omo/evidence/g02-wall-hug/attempts/06/map-metrics.json`, private research artifact) |
+| 7 | 실제 sigma 0.19에서도 새 오연결. sim 420.368 s에 사용자 지시로 종료 | 동결 07 결과 (`.omo/evidence/g02-wall-hug/offline-gate-review/attempt-7/result.json`, private research artifact) |
 
 각 GUI 실행의 정리 결과는 owned 잔류 0이었다. 5차 tap은 최종 정책에서는
 중단 대상이 아니며, 6차는 최종 접촉 중단 정책을 위반하지 않았다.
@@ -83,7 +83,7 @@ coarse x/y 분산은 .002477/.010929 m², chain은 18로 작은 분산에서도 
 
 7차 최초 경보에 붙은 `140 → 275`는 reader가 이전 실행 파일을 먼저 읽은
 하니스 결함이다. 실제 새 edge와 구분하며 원래 경보는
-[stale 경보 원문](../../.omo/evidence/g02-wall-hug/offline-gate-review/attempt7-original-alert-stale-edge.json)에 보존했다.
+stale 경보 원문 (`.omo/evidence/g02-wall-hug/offline-gate-review/attempt7-original-alert-stale-edge.json`, private research artifact)에 보존했다.
 
 ## 15개 실제 삽입 loop
 
@@ -166,10 +166,10 @@ D는 gate가 유지한 마지막 loop 이후 이동 거리이며 첫 loop 전에
 (`141 → 354`, `477 → 1131`)가 생겼다. 설정 연결 누락이 아니었다.
 
 16개 전체 행·양쪽 scan·9원소 covariance·보정량·이동 거리와 전수 비교는
-[오프라인 상세 표](../../.omo/evidence/g02-wall-hug/offline-gate-review/REPORT_KO.md),
-[JSON](../../.omo/evidence/g02-wall-hug/offline-gate-review/all-accepted-edges.json),
-[전수 경계](../../.omo/evidence/g02-wall-hug/offline-gate-review/exact-config-frontier.json),
-[전체 engine 재생](../../.omo/evidence/g02-wall-hug/offline-gate-review/gui-yaml-full-replay-summary.json)을 따른다.
+오프라인 상세 표 (`.omo/evidence/g02-wall-hug/offline-gate-review/REPORT_KO.md`, private research artifact),
+JSON (`.omo/evidence/g02-wall-hug/offline-gate-review/all-accepted-edges.json`, private research artifact),
+전수 경계 (`.omo/evidence/g02-wall-hug/offline-gate-review/exact-config-frontier.json`, private research artifact),
+전체 engine 재생 (`.omo/evidence/g02-wall-hug/offline-gate-review/gui-yaml-full-replay-summary.json`, private research artifact)을 따른다.
 7차 fine LinkInfo covariance는 기록되지 않아 복구값으로 채우지 않았다.
 
 ## 중단 결정과 제품 복원
@@ -223,7 +223,7 @@ inflation, 제품 simulator binary, F05 LiDAR/TF/Map 수정을 바꾸지 않았�
 - 실제 벽 여유 median 약 0.174 m는 요청한 약 0.10 m를 충족하지 않았다.
 - 후반 최대 driver gap 0.806775 s는 원인 미규명이다.
 - G02 합격 지도와 그 지도의 근접 Nav2 4개 목표는 없다. G02 수정 후 수락 하니스도
-  실행하지 않았다. F05의 기존 수락 합격은 [F05 기록](F05_GUI_REPAIRS.md)에 별도로 남긴다.
+  실행하지 않았다. F05의 기존 수락 합격은 [F05 기록](gui-repairs.md)에 별도로 남긴다.
 - motion gate·scan 제외·대안 config의 실장비 성능과 새 graph 전체 검증은 미구현·미검증이다.
 
 ## 증거
@@ -232,5 +232,5 @@ inflation, 제품 simulator binary, F05 LiDAR/TF/Map 수정을 바꾸지 않았�
 - `analysis-6/{summary.json,loop-edges.json,threshold-separation.json}`.
 - `live/attempt6-{gt-overlay,error-vs-actual-edges}.png`.
 - `maps/baseline6-final.{posegraph,data}`, `baseline6-final-factors.jsonl`.
-- [동결 7차 입력·parameter](../../.omo/evidence/g02-wall-hug/offline-gate-review/attempt-7/manifest.json).
-- [하니스와 관찰 source 설명](../../tools/g02_wall_hug/README.md).
+- 동결 7차 입력·parameter (`.omo/evidence/g02-wall-hug/offline-gate-review/attempt-7/manifest.json`, private research artifact).
+- [하니스와 관찰 source 설명](../../tools/wall_follow_mapping/README.md).

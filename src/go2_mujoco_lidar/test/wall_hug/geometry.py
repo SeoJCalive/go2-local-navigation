@@ -1,7 +1,7 @@
 """Maintained G02 GT occupancy comparison; MJCF/map YAML/transform to overlay and map-metrics.json; promoted from commit 123f8b7 evidence.
 
 Inputs and outputs follow the functions below; see README.md in this directory
-and docs/stabilization-2026-11/G02_WALL_HUG.md for provenance and limitations.
+and docs/history/wall-follow-mapping.md for provenance and limitations.
 Simulation/offline diagnostics only; real robot safety is unconfirmed.
 GT floor: .05 m 셀에서 GT 6/9차 wall p95 .056019/.055566 m,
 부분 7차 normal p95 .041250 m에 반 셀 .025 m 이상 여유를 둔다.

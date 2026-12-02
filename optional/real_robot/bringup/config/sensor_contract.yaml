@@ -8,22 +8,22 @@ recorded_at: "2026-08-23"
 provenance:
   kind: "onboard_readonly_topic_probe"
   derived_from:
-    - "/home/tjwocjf0915/research/Go2/CURRENT.md"
-    - "/home/tjwocjf0915/research/Go2/records/migrations/go2_agx_software_stability_20260821.yaml"
+    - "CURRENT.md (private research log, not in this repo)"
+    - "records/migrations/go2_agx_software_stability_20260821.yaml (private research log, not in this repo)"
   physical_execution: "no_motion"
   direct_onboard_verification: "lidar_and_odometry_probe_verified"
 source_refs:
   - source_id: "CURRENT-GO2-AGX-20260822"
-    path: "/home/tjwocjf0915/research/Go2/CURRENT.md"
+    path: "CURRENT.md (private research log, not in this repo)"
     role: "현재 AGX 환경 요약"
   - source_id: "OBS-GO2-AGX-SOFTWARE-STABILITY-20260821"
-    path: "/home/tjwocjf0915/research/Go2/records/migrations/go2_agx_software_stability_20260821.yaml"
+    path: "records/migrations/go2_agx_software_stability_20260821.yaml (private research log, not in this repo)"
     role: "읽기 전용 topic 주기 관찰"
   - source_id: "GO2-LOCAL-NAVIGATION-SENSOR-ODOMETRY-PROBE-20260823"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_sensor_odometry_probe_20260823.yaml"
+    path: "records/experiments/go2_local_navigation_sensor_odometry_probe_20260823.yaml (private research log, not in this repo)"
     role: "LiDAR acceptance와 odometry source probe runtime 결과"
   - source_id: "GO2-LOCAL-NAVIGATION-ODOM-ADAPTER-20260823"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_odom_adapter_20260823.yaml"
+    path: "records/experiments/go2_local_navigation_odom_adapter_20260823.yaml (private research log, not in this repo)"
     role: "odometry adapter output·dynamic TF·teardown runtime 결과"
 
 topics:

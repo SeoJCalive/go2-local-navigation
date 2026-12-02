@@ -55,7 +55,7 @@ def main():
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[4]
-    config = Path(__file__).with_name("cyclonedds_w03.xml").resolve()
+    config = Path(__file__).with_name("cyclonedds_bringup.xml").resolve()
     if (os.environ.get("ROS_DOMAIN_ID") != "41" or os.environ.get("ROS_LOCALHOST_ONLY") != "1"
             or os.environ.get("CYCLONEDDS_URI") != config.as_uri()):
         raise RuntimeError("Domain 41, localhost and W03 dedicated discovery XML required")

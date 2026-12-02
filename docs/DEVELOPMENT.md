@@ -19,13 +19,13 @@ FIFO bridge는 별도 process다. 현재 상태는 simulation `candidate`이며 
 | `tools/go2_validation` | fault·shadow·preflight 등 개발 검증 패키지 |
 | `third_party` | simulator/SDK/MuJoCo·tf2·simulation SLAM의 고정 버전 설치 절차 |
 | `verification` | 추적 checkpoint와 과거 검증 인덱스 |
-| `docs/stabilization-2026-11` | 안정화 변경 이력과 검증 결과 |
+| `docs/history` | 안정화 변경 이력과 검증 결과 |
 
 - 운영 상세: [SIM_SESSION](../src/go2_nav2/SIM_SESSION.md).
 - 반복 수용 시험: [acceptance](../src/go2_mujoco_lidar/test/acceptance/README.md).
 - G02 단위 검사·기록 재생: [wall_hug](../src/go2_mujoco_lidar/test/wall_hug/README.md).
 - 무중력·정지 입력 진단: [headless](../src/go2_mujoco_lidar/test/headless/README.md).
-- 변경 이력: [안정화 색인](../docs/stabilization-2026-11/README.md).
+- 변경 이력: [안정화 색인](../docs/history/README.md).
 - 과거 증거: [verification](../verification/README.md), [보관 위치](../verification/archive-index.md).
 
 ## 최초 준비와 빌드
@@ -191,10 +191,10 @@ FINALIZED와 owned 잔류 0을 판정하며 일반 colcon test에는 등록하�
 ## 한계와 미확인
 
 - F02의 동일 source 세 번에서 13점 mapping·다섯 목표·무접촉·무잔류를 확인했다.
-  조건과 수치는 [F02 기록](../docs/stabilization-2026-11/F02_MAPPING.md)을 따른다.
+  조건과 수치는 [F02 기록](../docs/history/mapping-route.md)을 따른다.
 - 공유 GUI simulator도 `0003`의 정수 epoch step과 mutex snapshot을 사용한다.
   기존 약 257초의 1 ns 불일치 원인과 GUI·수용 검증 범위는
-  [F04 기록](../docs/stabilization-2026-11/F04_GUI_CLOCK.md)을 따른다.
+  [F04 기록](../docs/history/gui-clock.md)을 따른다.
 - 지도 외곽 fan/streak·전체 지도 정확도·다른 world/policy·장시간 안정성은 미검증이다.
 - reset 뒤 입력 복구만 확인했으며 AMCL 재초기화·goal 재개는 미검증이다.
 - 실제 로봇 동작, 최종 장착, physical goal, SDK 외 RL telemetry의 격리는 미검증이다.

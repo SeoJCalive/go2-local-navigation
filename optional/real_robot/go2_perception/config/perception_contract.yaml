@@ -13,7 +13,7 @@ source_refs:
     path: "../../description/config/frame_contract.yaml"
     role: "project canonical base frame and existing static TF owner"
   - source_id: "GO2-LOCAL-NAVIGATION-STATIONARY-BAG-PERCEPTION-20260826"
-    path: "/home/tjwocjf0915/research/Go2/records/experiments/go2_local_navigation_stationary_bag_perception_20260826.yaml"
+    path: "records/experiments/go2_local_navigation_stationary_bag_perception_20260826.yaml (private research log, not in this repo)"
     role: "raw bag, isolated replay, candidate output, and teardown evidence"
 provenance:
   input_observation:

@@ -30,4 +30,4 @@ lsof 출력과 접근 가능한 FD/argv에서 보관 파일의 사용 참조는 
 
 보관 자료를 다시 분석할 때는 이 manifest로 provenance를 확인한다.
 현재 package 구성과 실행 가능성은 [개발·실행 안내](../docs/DEVELOPMENT.md)와
-[안정화 기록](../docs/stabilization-2026-11/README.md)을 따른다.
+[안정화 기록](../docs/history/README.md)을 따른다.

@@ -1,5 +1,5 @@
 // G03 v2 per-physics-frame stand-up gate and subsequent fall detection.
-// Threshold provenance and pre-registration: docs/G03_SAVED_MAP_NAV2_CRITERIA.md.
+// Threshold provenance and pre-registration: docs/navigation-acceptance-criteria.md.
 // Inputs are freejoint base height/roll/pitch and simulation seconds.
 // Completion and timeout are latched; a late stand cannot erase a timeout.
 #pragma once

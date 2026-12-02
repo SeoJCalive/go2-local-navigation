@@ -279,5 +279,5 @@ colcon test-result --verbose
 | `src/go2_mujoco_lidar/test/test_wall_hug_pose.py` | 정상 frame 소비·미완성 suffix 제외·완성 오류 유지 회귀 |
 | `src/go2_mujoco_lidar/test/acceptance/README.md` | 같은 overlay의 acceptance source 순서 |
 | `README.md` | simulation private overlay 설치·source |
-| `docs/stabilization-2026-11/README.md` | 결과 탐색 링크 |
-| `docs/stabilization-2026-11/G02_RUNTIME_GATE.md` | 이번 검증·거부 전체·판정 |
+| `docs/history/README.md` | 결과 탐색 링크 |
+| `docs/history/loop-gate-runtime.md` | 이번 검증·거부 전체·판정 |

@@ -3,7 +3,7 @@
 네 sim core package의 시험 품질, F20의 Release oracle, 반복 실행 가능한
 MuJoCo 수용 시험과 종료 경계를 확인할 때 읽는다. 기준은
 `e473c58ce5d5d606f3debed2564bb1f971cb5995`이며,
-파일별 분류는 [시험 inventory](W07_TEST_INVENTORY.md),
+파일별 분류는 [시험 inventory](test-inventory.md),
 전체 simulator 실행 명령은 [수용 README](../../src/go2_mujoco_lidar/test/acceptance/README.md)에 있다.
 
 ## 기본 시험과 빌드
@@ -26,7 +26,7 @@ AGX 프로젝트 루트에서 실행한다.
 
 ```bash
 export ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_w03.xml"
+export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_bringup.xml"
 colcon --log-base /tmp/w07-close-log build \
   --base-paths src optional/real_robot tools/go2_validation \
   --build-base /tmp/w07-close-build --install-base /tmp/w07-close-install \
