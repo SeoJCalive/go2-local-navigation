@@ -22,7 +22,7 @@ def test_consecutive_failures_exit_but_success_resets_budget(monkeypatch, tmp_pa
     monkeypatch.setenv("ROS_DOMAIN_ID", "41")
     monkeypatch.setenv("ROS_LOCALHOST_ONLY", "1")
     monkeypatch.setenv("RMW_IMPLEMENTATION", "rmw_cyclonedds_cpp")
-    monkeypatch.setenv("CYCLONEDDS_URI", (ROOT / "test/headless/cyclonedds_w03.xml").as_uri())
+    monkeypatch.setenv("CYCLONEDDS_URI", (ROOT / "test/headless/cyclonedds_bringup.xml").as_uri())
     import rclpy
     from nav_msgs.msg import Odometry
     from unitree_go.msg import LowState, SportModeState

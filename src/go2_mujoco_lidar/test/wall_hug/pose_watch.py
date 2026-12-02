@@ -4,7 +4,7 @@ prepare_run truncates streams BEFORE native writers/watchers start (attempt-7 st
 reader fix). Lines holds partial frames. PoseMonitor interpolates bracketed GT,
 transforms world to map and associates only new inserted loops. The CLI replays
 a prepared directory to JSON; no pad, ROS or simulator is opened. See README.md
-and G02_WALL_HUG.md; this is telemetry evidence, not a SLAM correctness proof.
+and wall-follow-mapping.md; this is telemetry evidence, not a SLAM correctness proof.
 CLI replay uses the same complete-line framing for native shutdown suffixes.
 """
 import bisect

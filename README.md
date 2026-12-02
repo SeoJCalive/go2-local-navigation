@@ -171,7 +171,7 @@ The wide course checks directional passages; the box course checks a detour arou
 
 The saved map has 0.05 m cells; mapping uses its own contact-depth and duration criteria. The box row uses the earlier circular-footprint configuration.
 
-See the [acceptance procedure](src/go2_mujoco_lidar/test/acceptance/README.md), [navigation criteria](docs/G03_SAVED_MAP_NAV2_CRITERIA.md), [simulation measurements](docs/G03_V3_INSTRUMENT.md) and [mapping checks](src/go2_mujoco_lidar/test/wall_hug/README.md).
+See the [acceptance procedure](src/go2_mujoco_lidar/test/acceptance/README.md), [navigation criteria](docs/navigation-acceptance-criteria.md), [simulation measurements](docs/clearance-instrumentation.md) and [mapping checks](src/go2_mujoco_lidar/test/wall_hug/README.md).
 
 </details>
 

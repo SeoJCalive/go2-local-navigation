@@ -1,7 +1,7 @@
 """Maintained G02 ordered nonblocking capture IPC; sockets to atomic PNGs/completion records, child owned by acceptance registry; promoted from commit 123f8b7 evidence.
 
 Inputs and outputs follow the functions below; see README.md in this directory
-and docs/stabilization-2026-11/G02_WALL_HUG.md for provenance and limitations.
+and docs/history/wall-follow-mapping.md for provenance and limitations.
 Simulation/offline diagnostics only; real robot safety is unconfirmed.
 """
 """Independent milestone capture process; the caller only sends a small packet.

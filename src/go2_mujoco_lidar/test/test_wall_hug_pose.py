@@ -1,7 +1,7 @@
 """G02 behavioral regressions: numerical controls and OS signals, no robot or GUI.
 
 Inputs are independent synthetic poses/contacts/maps; pytest reports failures.
-See wall_hug/README.md and G02_WALL_HUG.md for thresholds and provenance.
+See wall_hug/README.md and wall-follow-mapping.md for thresholds and provenance.
 These checks establish harness contracts; physical validity is unconfirmed.
 Native CSV shutdown suffixes use the production complete-line framer.
 """

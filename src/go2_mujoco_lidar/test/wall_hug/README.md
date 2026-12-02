@@ -2,7 +2,7 @@
 
 벽 근접 오연결 조사에서 GUI를 다시 오래 돌리기 전에 제어·관측·판정 경계를
 확인할 때 사용한다. 원래 알고리즘은 harness commit `123f8b7`에서 승격했다.
-관측 사실과 실패 경계는 [G02 결과](../../../../docs/stabilization-2026-11/G02_WALL_HUG.md)가 소유한다.
+관측 사실과 실패 경계는 [G02 결과](../../../../docs/history/wall-follow-mapping.md)가 소유한다.
 
 ## 실행
 
@@ -85,9 +85,9 @@ normal offset p95≤0.070 m, 두 offset max≤0.15 m,
 occupied/normal thickness p95≤0.25 m, ghost 0이다.
 완주한 경로만 `--complete-route`로 doubled 0을 요구한다. 기본값은 부분·중단 경로로
 count를 보고하고 doubled gate를 제외한다. GT 하한과 여유의 근거는
-[G02 보정 기준](../../../../docs/stabilization-2026-11/G02_GT_FLOOR_THRESHOLDS.md)이다.
+[G02 보정 기준](../../../../docs/history/mapping-thresholds.md)이다.
 이중 벽은 MJCF의 실제 두 면에 각 run을 한 번 배정하고 기존 normal 허용치
-.070 m 밖의 추가 run만 센다. [두 면 검증](../../../../docs/stabilization-2026-11/G02_DOUBLED_WALL_FACES.md)에
+.070 m 밖의 추가 run만 센다. [두 면 검증](../../../../docs/history/wall-face-measurement.md)에
 허용치 분해와 모든 GT/합성 이동/불량 지도 대조를 보존한다.
 pose≤0.10 m·contact·Nav2 기준은 이 지도 판정에 섞지 않고 원래 G02의 별도 판정으로 남긴다.
 빈 지도는 측정 부재 오류이며 합격이 아니다. 수평 envelope의 음수는 보수적 모서리
@@ -175,7 +175,7 @@ python3 -m pytest -q src/go2_mujoco_lidar/test/test_wall_hug_counterfactual.py
   삽입·D reset·downstream pose를 검사한다. 거리 gate는 정상 loop 최적화 후의
   edge·factor·pose·PGM byte 일치까지 확인한다. native engine이나
   대형 원본이 없는 CI에서는 이유를 적고 이 native 검사만 skip한다.
-- [전체 10개 dataset 비교와 실물 drift 경계](../../../../docs/stabilization-2026-11/G02_COUNTERFACTUAL_REPLAY.md)를
+- [전체 10개 dataset 비교와 실물 drift 경계](../../../../docs/history/loop-gate-replay.md)를
   최종 수치와 선택 근거로 사용한다.
 - G02 7차는 raw scan은 있지만 원본 odometry가 없어 실제 odometry 재생에서 제외한다.
   qpos를 엔진 입력으로 대체해 odometry gate의 검증 결과로 제시하지 않는다.
@@ -248,7 +248,7 @@ native mapper의 실행은 이번에 하지 않았다. sigma 3.0과 제품 SLAM 
 
 ## 대체된 증거 스크립트
 
-과거 분석·재생 소스 일부는 [`tools/g02_wall_hug`](../../../../tools/g02_wall_hug/README.md)로
+과거 분석·재생 소스 일부는 [`tools/wall_follow_mapping`](../../../../tools/wall_follow_mapping/README.md)로
 이전했다. `runtime_gui.py`가 읽는 GUI 템플릿과 원래 모듈·독립 검사 17개는
 [`harness/`](harness/)에 보존한다. loader·subprocess·source snapshot은 이 위치를 사용한다.
 보존 `harness/test_*.py`는 `conftest.py`에서 기본 pytest 수집을 제외하며,

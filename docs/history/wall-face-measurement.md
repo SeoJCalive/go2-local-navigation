@@ -16,7 +16,7 @@
 설명되지 않는 추가 run이다. 이 profile이 기존과 같이 0.20 m 이상 이어지면
 component 하나로 센다. 하나뿐인 이동 run은 offset 지표가 판단한다.
 
-허용치는 [기존 GT 보정](G02_GT_FLOOR_THRESHOLDS.md)의 normal p95 한계
+허용치는 [기존 GT 보정](mapping-thresholds.md)의 normal p95 한계
 **0.070 m를 그대로 사용**한다. 새 scalar threshold를 만들거나 기존 한계를
 늘리지 않았다. 0.05 m raster의 축 방향 반 셀 0.025 m를 빼면 nominal
 pose 이동 예산은 `0.070 - 0.025 = 0.045 m`다. 이는 임의로 정한 4–5 cm가
@@ -64,7 +64,7 @@ count는 양수이며, 과거 near=.20 m cutoff 밖의 추가 run도 측정하�
 
 2026-11-26 소유자가 known-bad 검증 기준을 정정하고 병합을 승인했다.
 `gate=none` 자체는 불량 지도라는 뜻이 아니다. `sep-wallboth`는 wrong loop 0,
-pose max .0698 m, wall p95 .032 m이며, [기존 원인 표](G02_COUNTERFACTUAL_REPLAY.md#오류-loop-0이어도-남는-이중벽의-원인)의
+pose max .0698 m, wall p95 .032 m이며, [기존 원인 표](loop-gate-replay.md#오류-loop-0이어도-남는-이중벽의-원인)의
 465행에서 한 개의 이전 doubled를 실제 두 면·raster·중심선 교차 artifact로
 분류했다. 따라서 이 지도의 1→0과 지도 gate 통과는 올바른 양성 대조다.
 known-bad 집합은 wrong loop가 있거나 pose 오차가 큰 지도이며, 위 표의 해당

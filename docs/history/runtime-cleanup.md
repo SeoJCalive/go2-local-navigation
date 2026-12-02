@@ -117,7 +117,7 @@ source /home/bi-agx1/unitree_ros2/cyclonedds_ws/install/setup.bash
 export UNITREE_MUJOCO_ROOT=/home/bi-agx1/go2_projects/shared/dependencies/unitree_mujoco
 export MUJOCO_ROOT=/home/bi-agx1/go2_projects/shared/dependencies/mujoco-dist/mujoco-3.3.6
 export ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_w03.xml"
+export CYCLONEDDS_URI="file://$PWD/src/go2_mujoco_lidar/test/headless/cyclonedds_bringup.xml"
 
 # before/after를 각각 독립 prefix로 실행했다.
 colcon --log-base /tmp/w06-after-log build --base-paths src \

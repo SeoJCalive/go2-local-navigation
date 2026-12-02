@@ -28,7 +28,7 @@ Nav2와 policy 설정은 이 계측 변경으로 바뀌지 않는다.
 `--saved-map`은 mapping과 reset을 생략하고 G03에 사전 등록한 H3 변환과 세
 world goal을 사용한다. 같은 headless physics·RL·공개 localization launch와
 Nav2 설정·FIFO bridge를 사용한다. 실행 전
-[G03 기준](../../../../docs/G03_SAVED_MAP_NAV2_CRITERIA.md)을 먼저 읽는다.
+[G03 기준](../../../../docs/navigation-acceptance-criteria.md)을 먼저 읽는다.
 기준 문서 commit 뒤 구현·build/test·PR CI green 순서이며 실행은 한 번뿐이다.
 
 기존 아래 ROS 환경에서 다음 진입점을 사용한다.
@@ -60,7 +60,7 @@ localization → JSON에 지정한 N개 world goal → 입력 epoch reset을 재
 F02에서는 전체 13점 mapping의 stall 0, 매 physics step의 비바닥 robot/world
 접촉 0과 runner/launch 모두 TERM/KILL escalation 0도 판정한다.
 실측 하한·경로 여유·긴 epoch clock과 연속 3회 결과는
-[F02 기록](../../../../docs/stabilization-2026-11/F02_MAPPING.md)을 따른다.
+[F02 기록](../../../../docs/history/mapping-route.md)을 따른다.
 기본 goals는 W04/W06과 같은 5개다. 지도 전체 정확도, 실물 동작 또는 reset 뒤
 AMCL 재초기화와 goal 재개를 판정하지 않는다.
 
@@ -180,7 +180,7 @@ observer는 공유 `watch_simulation_epoch()`로 TF cache를 비워 Humble Pytho
 Buffer에 이전 epoch의 transform이 남지 않게 한다.
 터미널 전체 group의 직접 signal은 이 경로와 다르며 수동 절차는
 [SIM_SESSION의 종료 순서](../../../go2_nav2/SIM_SESSION.md#종료-순서)를 따른다.
-stack과 preload 대조는 [W07 보고서](../../../../docs/stabilization-2026-11/W07_STABILIZATION.md)에 있다.
+stack과 preload 대조는 [W07 보고서](../../../../docs/history/acceptance-stabilization.md)에 있다.
 
 Release F20 음성 대조군은 다음과 같이 실행한다. 정상 binary와 같은 oracle을 쓰되
 한 ray의 elevation 입력을 `-0.10 → -0.50 rad`로 고의 변경한 별도 binary다.
@@ -197,7 +197,7 @@ build/go2_mujoco_lidar/planar_selection_broken_input \
 
 `--saved-map <H3 wall-19.yaml>`은 mapping·reset을 생략하고 고정 H3 변환과
 세 world 목표를 사용한다. 판정과 출처는
-[G03 사전 기준](../../../../docs/G03_SAVED_MAP_NAV2_CRITERIA.md)의 v2를 따른다.
+[G03 사전 기준](../../../../docs/navigation-acceptance-criteria.md)의 v2를 따른다.
 기립 gate는 native `posture.hpp`가 매 physics frame에서 관측하고
 `standup.json`의 완료 시각·timeout을 목표 1 전에 확인한다.
 `physics.csv`는 기립 뒤 fall flag와 전체 구간 roll/pitch·clearance를 보존한다.
@@ -214,7 +214,7 @@ publisher도 무제한 identity map에 보존한다. `ACTION_STATUS`는 실제 g
 발견한 action status의 UUID·상태·steady 시각이며, 결과의 active 구간과
 메시지별 `active_actions`로 controller/behavior 역할을 독립 대조한다.
 미식별 primary sender에 대한 fallback은 허용하지 않는다.
-사전 기준은 [G03 기준](../../../../docs/G03_SAVED_MAP_NAV2_CRITERIA.md)의 v3 절이다.
+사전 기준은 [G03 기준](../../../../docs/navigation-acceptance-criteria.md)의 v3 절이다.
 같은 ROS/Domain/DDS 환경에서 아래 계측 검사를 먼저 수행한다. simulator와
 RL은 시작하지 않으며, fresh output에 실제 raw bytes·graph GUID·네 verdict를 남긴다.
 

@@ -47,4 +47,4 @@ legacy SLAM launch의 `execution_mode=onboard`와 `use_sim_time=true` 기본값�
 별개의 조건이므로 live에서는 `use_sim_time=false`와 clock 부재를 명시적으로 확인한다.
 Domain 64 replay·65 합성 action·과거 Domain 0 정지 no-goal 관찰은 지도 정확도,
 위치 정확도나 실물 목표 도달 근거가 아니다.
-과거 패키지 이동과 당시 검증은 [안정화 기록](../../docs/stabilization-2026-11/README.md)에 있다.
+과거 패키지 이동과 당시 검증은 [안정화 기록](../../docs/history/README.md)에 있다.

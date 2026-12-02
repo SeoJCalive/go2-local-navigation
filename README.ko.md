@@ -171,7 +171,7 @@ ros2 launch go2_mujoco_lidar go2_sim_navigation.launch.py \
 
 저장 지도의 해상도는 0.05 m이며, 지도 작성에는 별도의 접촉 깊이·지속 시간 기준을 적용합니다. 박스 행은 로봇 외곽을 원형으로 설정했을 때의 결과입니다.
 
-[수용 시험 절차](src/go2_mujoco_lidar/test/acceptance/README.md), [내비게이션 판정 기준](docs/G03_SAVED_MAP_NAV2_CRITERIA.md), [시뮬레이터 계측](docs/G03_V3_INSTRUMENT.md), [지도 작성 검사](src/go2_mujoco_lidar/test/wall_hug/README.md)를 참고합니다.
+[수용 시험 절차](src/go2_mujoco_lidar/test/acceptance/README.md), [내비게이션 판정 기준](docs/navigation-acceptance-criteria.md), [시뮬레이터 계측](docs/clearance-instrumentation.md), [지도 작성 검사](src/go2_mujoco_lidar/test/wall_hug/README.md)를 참고합니다.
 
 </details>
 

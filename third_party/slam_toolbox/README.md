@@ -4,7 +4,7 @@
 
 24회 offline 동등성은 통과했으나 실제 G02 attempt 9는 pose drift와 이중벽으로
 실패했다. 정상 fine candidate의 다수 거부도 확인했다. simulation 지도 완료 판정은
-[runtime 검증 기록](../../docs/stabilization-2026-11/G02_RUNTIME_GATE.md)을 따른다.
+[runtime 검증 기록](../../docs/history/loop-gate-runtime.md)을 따른다.
 
 simulation mapping에서 검증된 거리 gate를 사용할 때 준비하는 source overlay다.
 원본은 https://github.com/SteveMacenski/slam_toolbox.git 의 `2.6.10`,

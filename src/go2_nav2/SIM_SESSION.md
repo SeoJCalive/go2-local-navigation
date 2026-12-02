@@ -18,7 +18,7 @@ sim LiDAR의 기본값은 9/28 checkpoint와 같은 `720×8`, 수직 `±15°`다
 모든 sim launch와 직접 node 실행이 같은 raster를 사용한다. `/scan`은 기존
 base-frame planar-selected cloud를 사용하며 sensor-frame 단일 수평 layer가 아니다.
 일반 실행에서는 raster override를 생략한다. W06 호출 조사와 회귀 근거는
-[W06_CLEANUP.md](../../docs/stabilization-2026-11/W06_CLEANUP.md)에 보존한다.
+[runtime-cleanup.md](../../docs/history/runtime-cleanup.md)에 보존한다.
 
 ## 회전 명령과 정책 범위
 
@@ -112,7 +112,7 @@ navigation lifecycle을 시작한다. 90 wall seconds 내 수락/시작이 없�
 자동 headless 수용 시험과 별개이며, 아래 육안·패드 항목은 소유자가 확인한다.
 GUI 시험 전 simulator setup의 `0003-gui-integer-epoch.patch`를 적용한다.
 이 패치는 GUI physics와 DDS snapshot을 같은 정수 epoch 시간에 맞추며,
-재현·장시간 검증 근거는 [F04 기록](../../docs/stabilization-2026-11/F04_GUI_CLOCK.md)에 둔다.
+재현·장시간 검증 근거는 [F04 기록](../../docs/history/gui-clock.md)에 둔다.
 
 1. simulator를 시작하기 전에 `/dev/input/js0`의 실제 Xbox 장치와 사용 중인 FD를
    확인한다. 전용 `unitree_mujoco/simulate/config.yaml`에서 `use_joystick: 1`,
@@ -166,7 +166,7 @@ Karto setter가 제곱하므로 내부 분산 한계는 9 m²다.
 벽 근접 perceptual aliasing은 미해결이다. 소유자 지시로 분석에서 종료했고
 motion gate 구현·추가 GUI·G02 합격 지도와 근접 Nav2 목표 검증은 수행하지 않았다.
 조건·실패·후보 비교와 복원 범위는
-[G02 결과](../../docs/stabilization-2026-11/G02_WALL_HUG.md)를 따른다.
+[G02 결과](../../docs/history/wall-follow-mapping.md)를 따른다.
 
 ## 종료 순서
 
@@ -210,4 +210,4 @@ mapping은 기존처럼 종료하고 모든 owned PID가 사라진 뒤 다음 mo
 - Nav2의 sim 설정은 `config/nav2_mujoco.yaml` 한 곳이다. AMCL 설정은 기존
   `saved_map_localization.yaml`을 재사용하되 자동 원점 pose를 launch에서 끈다.
 
-과거 실행 결과는 [W05/W06 기록](../../docs/stabilization-2026-11/W05_SESSION_EVIDENCE.md)에 있다.
+과거 실행 결과는 [W05/W06 기록](../../docs/history/session-evidence.md)에 있다.

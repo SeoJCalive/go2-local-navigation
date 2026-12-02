@@ -10,7 +10,7 @@ W08은 문서와 manifest만 변경하며 제품 코드·설정·테스트 동�
   mapping/save/localization·bridge·tf2·격리·한계를 설명한다.
 - SIM_SESSION: 현재 nonzero-domain bridge 계약과 운영 절차를 유지한다.
 - 변경 이력 5개: `git mv`로 이 디렉터리에 이동했다.
-- W05 당시 실행 결과와 W06 호출 조사: `W05_SESSION_EVIDENCE.md`에 보존했다.
+- W05 당시 실행 결과와 W06 호출 조사: `session-evidence.md`에 보존했다.
 - Nav2 README: 이동된 preview/costmap-only와 stale 파일 목록을 현재 소유권으로 교체했다.
 - current manifest: source 10개, validation executable 8개, go2_inputs owner,
   validation_enforce profile을 반영했다.

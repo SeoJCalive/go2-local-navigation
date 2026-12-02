@@ -225,7 +225,7 @@ artifact 저장·재로딩과 clean teardown을 포함한다.
 bag/profile의 replay-verified 근거다. 앞선 TF A/B와 10-frame scan A/B의 failed/open
 결과는 이 emit3 delivery와 profile-scoped coarse override 전 조건의 역사적 근거로
 보존한다. RViz 상대 시각 관찰은
-`/home/tjwocjf0915/research/Go2/.omo/evidence/slam-stable-emit3-rviz-20260828/terminal.txt`에
+`.omo/evidence/slam-stable-emit3-rviz-20260828/terminal.txt` (private research log, not in this repo)에
 있으며 지도 정확도 근거가 아니다. 전체 한계는
 `records/experiments/go2_local_navigation_dimos_slam_continuity_resolution_20260828.yaml`을
 따른다.

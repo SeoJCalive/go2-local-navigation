@@ -95,7 +95,7 @@ else:
     checks["display_lock"]={"path":str(lock),"exists":False}
 
 documents=[
-    PROJECT/"docs/stabilization-2026-11/G02_WALL_HUG.md",
+    PROJECT/"docs/history/wall-follow-mapping.md",
     PROJECT/"src/go2_nav2/SIM_SESSION.md",
     PROJECT.parent/"go2_nav2_mujoco_bridge/README.md",
     PROJECT.parent/"go2_nav2_mujoco_bridge/XBOX_MANUAL_SLAM_RUNBOOK.txt"]
