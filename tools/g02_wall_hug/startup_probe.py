@@ -8,14 +8,15 @@ import sys
 import time
 
 ROOT=Path(__file__).resolve().parents[2]/".omo/evidence/g02-wall-hug"
-tree=ast.parse((ROOT/"gui_run.py").read_text())
+SOURCE=Path(__file__).resolve().parents[2]/"src/go2_mujoco_lidar/test/wall_hug/harness"
+tree=ast.parse((SOURCE/"gui_run.py").read_text())
 body=[]
 for statement in tree.body:
     if isinstance(statement,ast.Assign) and any(
             isinstance(t,ast.Name) and t.id=="began" for t in statement.targets):
         break
     body.append(statement)
-ns={"__file__":str(ROOT/"gui_run.py"),"__name__":"probe"}
+ns={"__file__":str(SOURCE/"gui_run.py"),"__name__":"probe"}
 exec(compile(ast.Module(body=body,type_ignores=[]),"gui_run.py","exec"),ns)
 g=ns["g"]
 instrumented="--instrumented" in sys.argv
@@ -23,7 +24,7 @@ output=ROOT/("probe-instrumented" if instrumented else "probe-plain")
 output.mkdir(exist_ok=True)
 (output/"live").mkdir(exist_ok=True)
 for name in ("offsets","live_capture.py","config-mapping.yaml","config-nav.yaml"):
-    shutil.copy2(ROOT/name,output/name)
+    shutil.copy2((SOURCE if name=="live_capture.py" else ROOT)/name,output/name)
 for name in ("config-mapping.yaml","config-nav.yaml"):
     p=output/name
     p.write_text(p.read_text().replace(str(ROOT),str(output)))

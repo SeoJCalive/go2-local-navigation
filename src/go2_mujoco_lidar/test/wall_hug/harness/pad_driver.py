@@ -20,7 +20,7 @@ import traceback
 import numpy as np
 from path_tracker import PathTracker
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[5]/".omo/evidence/g02-wall-hug"
 PERIOD=.020
 
 

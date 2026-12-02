@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from geometry import obstacles,distance
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[5]/".omo/evidence/g02-wall-hug"
 OUT=ROOT/"offline-gate-review"
 def load(path):
     return json.loads(path.read_text())

@@ -6,7 +6,9 @@
 아래는 당시 시험·진단의 기록이며 현재 수정 승인이나 실행 기준이 아니다.
 
 2026-11-30 소스 이전 후의 파일 위치는 [보존 안내](README.md)를 따른다.
-아래 상대 raw 경로와 당시 source 이름은 원래 `.omo/evidence/g02-wall-hug/` 기준이다.
+아래 상대 raw 경로는 원래 `.omo/evidence/g02-wall-hug/` 기준이다.
+당시 GUI·모듈 소스는 현재
+[`wall_hug/harness`](../../src/go2_mujoco_lidar/test/wall_hug/harness/)에 있다.
 
 AGX의 전용 Xvfb·Mesa·Domain 41·lo와 실제 GUI executable을 사용하는 시험이다.
 simulation 결과이며 실물 동작의 근거가 아니다. 원래 simulator config는 직접 바꾸지
@@ -16,9 +18,10 @@ simulation 결과이며 실물 동작의 근거가 아니다. 원래 simulator c
 - 약 20초 간격 전체 화면과 milestone: `live/`.
 - 단계 기록: `live/progress.log`.
 - F05 GUI: `f05-result.json`; G02 시작 전에는 `result.json`.
-- G02 driver: `gui_run.py --g02`.
-- route 생성·GT 평가: `geometry.py`; 독립 대조는 `test_geometry.py`.
-- physics 독립 관찰: `physics_observer.cpp`의 mj_step interposition.
+- G02 driver: [`harness/gui_run.py`](../../src/go2_mujoco_lidar/test/wall_hug/harness/gui_run.py)의 `--g02`.
+- route 생성·GT 평가: [`harness/geometry.py`](../../src/go2_mujoco_lidar/test/wall_hug/harness/geometry.py);
+  독립 대조는 [`harness/test_geometry.py`](../../src/go2_mujoco_lidar/test/wall_hug/harness/test_geometry.py).
+- physics 독립 관찰: [`harness/physics_observer.cpp`](../../src/go2_mujoco_lidar/test/wall_hug/harness/physics_observer.cpp)의 mj_step interposition.
 - loop 독립 관찰: `loop_observer.cpp`, 설치판과 같은 Karto 2.6.10
   commit `8293d21fe5c816d0405e0cc1f3eb46c70659c267`의 `KARTO_DEBUG` build.
 - 매 step qpos·비발바닥 접촉: `physics-truth.csv`, `physics-contacts.csv`.

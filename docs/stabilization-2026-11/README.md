@@ -6,6 +6,9 @@
 현재 실행은 [개발·실행 안내](../DEVELOPMENT.md)와
 [SIM_SESSION](../../src/go2_nav2/SIM_SESSION.md)을 따른다.
 각 기록의 package 경로·caller·미해결 항목은 해당 단위 시점의 사실이다.
+G02의 보존 GUI·모듈 소스 17개는 현재
+[`wall_hug/harness`](../../src/go2_mujoco_lidar/test/wall_hug/harness/)에 있으며,
+원시 자료·출력 디렉터리는 당시 위치를 유지한다.
 
 | 기록 | 내용 |
 | --- | --- |

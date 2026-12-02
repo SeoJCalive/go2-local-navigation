@@ -20,10 +20,13 @@ import traceback
 import xml.etree.ElementTree as ET
 import re
 
-ROOT = Path(__file__).resolve().parent
+SOURCE = Path(__file__).resolve().parent
+ROOT = SOURCE.parents[4] / ".omo/evidence/g02-wall-hug"
 PROJECT = ROOT.parents[2]
 OLD = ROOT.parent / "g01-owner-gui"
-tree = ast.parse((OLD / "owner_gui.py").read_text())
+helper = (OLD / "owner_gui.py").read_text()
+tree = ast.parse(helper.replace('str(ROOT/"live_capture.py")',
+                               repr(str(SOURCE / "live_capture.py"))))
 body = []
 for statement in tree.body:
     if (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
@@ -379,7 +382,7 @@ def g02():
     (ROOT/"driver-result.json").unlink(missing_ok=True)
     driver_log=(ROOT/"driver-pad.log").open("w")
     g["logfiles"].append(driver_log)
-    driver_argv=[sys.executable,str(ROOT/"pad_driver.py"),str(ROOT/"driver-spec.json")]
+    driver_argv=[sys.executable,str(SOURCE/"pad_driver.py"),str(ROOT/"driver-spec.json")]
     pad_process=g["owned"].start(driver_argv,cwd=ROOT,stdout=driver_log,stderr=driver_log,
         env=dict(os.environ,OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1"),
         pass_fds=(g["pad_fd"],g["mem_fd"]))
@@ -397,7 +400,7 @@ def g02():
     # It only reads telemetry and never shares the FIFO or driver cadence.
     g["save"]()
     g["start"]("g02-live-pose",
-               [sys.executable,str(ROOT/"live_pose_watch.py")],cwd=ROOT)
+               [sys.executable,str(SOURCE/"live_pose_watch.py")],cwd=ROOT)
     moving_logged=False
     last_graze_capture_ns=None
     while pad_process.poll() is None:

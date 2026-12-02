@@ -71,3 +71,5 @@ parameter `1.0`은 엄격한 오류 0도 요구한다. 결정론적 회귀는 �
 `python3 -u "$H/runtime_gui.py" --g02`로 기존 route를 실행한다.
 기존 physics/GUI helper를 쓰는 AGX 전용이며 `live/progress.log`와 capture는
 `.omo/evidence/g02-wall-hug/live/`에 게시한다. 지도·접촉 기준은 그대로다.
+GUI 템플릿은 [`wall_hug/harness/gui_run.py`](../../src/go2_mujoco_lidar/test/wall_hug/harness/gui_run.py)에
+보존하며, loader는 소스 경로와 기존 원시 자료·출력 경로를 구분한다.

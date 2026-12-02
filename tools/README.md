@@ -11,3 +11,5 @@ parameter를 실제로 평가할 때 사용하며 ROS process를 시작하지 �
 
 과거 G02 분석·관찰·재생 소스와 유지된 GUI 의존성의 위치는
 [`g02_wall_hug`](g02_wall_hug/README.md)에서 확인한다.
+GUI 템플릿과 원래 모듈·독립 검사는
+[`wall_hug/harness`](../src/go2_mujoco_lidar/test/wall_hug/harness/)에 보존한다.

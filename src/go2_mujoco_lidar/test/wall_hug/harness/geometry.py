@@ -19,7 +19,7 @@ from scipy.ndimage import distance_transform_edt, label
 from PIL import Image, ImageDraw
 import yaml
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[5] / ".omo/evidence/g02-wall-hug"
 PROJECT = ROOT.parents[2]
 sys.path.insert(0, str(PROJECT / "src/go2_mujoco_lidar/test/acceptance"))
 from route_clearance import obstacle_distance

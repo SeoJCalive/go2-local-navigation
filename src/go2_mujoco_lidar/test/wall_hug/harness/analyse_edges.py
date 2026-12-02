@@ -20,7 +20,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from geometry import obstacles, distance
 
-ROOT=Path(__file__).resolve().parent
+SOURCE=Path(__file__).resolve().parent
+ROOT=SOURCE.parents[4]/".omo/evidence/g02-wall-hug"
 args=argparse.ArgumentParser()
 args.add_argument("--attempt",type=int,required=True)
 opt=args.parse_args()
@@ -46,10 +47,11 @@ for name in ("result.json","map-metrics.json","physics-truth.csv",
              "karto-scans.jsonl","karto-edges.jsonl","driver-trace.jsonl",
              f"baseline{opt.attempt}-final-factors.jsonl","route.json","gui_run.py"):
     digest=hashlib.sha256()
-    with (ROOT/name).open("rb") as stream:
+    source=(SOURCE if name=="gui_run.py" else ROOT)/name
+    with source.open("rb") as stream:
         for chunk in iter(lambda:stream.read(1024*1024),b""):
             digest.update(chunk)
-    manifest[name]={"bytes":(ROOT/name).stat().st_size,"sha256":digest.hexdigest()}
+    manifest[name]={"bytes":source.stat().st_size,"sha256":digest.hexdigest()}
 (OUT/"inputs.json").write_text(json.dumps(manifest,indent=2))
 
 uncommitted={}
@@ -110,7 +112,7 @@ for f in factors:
 native_edges=[json.loads(line) for line in committed_lines("karto-edges.jsonl")]
 loop_edges=[e for e in native_edges if e["loop"]]
 
-tree=ast.parse((ROOT/"gui_run.py").read_text())
+tree=ast.parse((SOURCE/"gui_run.py").read_text())
 definition=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="LoopEvents")
 namespace={"re":re}
 exec(compile(ast.Module(body=[definition],type_ignores=[]),"validated_loop_parser","exec"),namespace)
